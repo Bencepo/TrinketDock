@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Code cleanup, no change in behaviour.
+
 ## 1.4.0
 
 - Minimap button (LibDBIcon), so minimap button collectors pick it up. It can be turned off in the settings.
