@@ -27,7 +27,7 @@ local DEFAULTS = {
 	direction = "UP",
 	tooltips = true,
 	hidden = false,
-	showMinimap = true,
+	minimap = {},       -- LibDBIcon position and hide flag
 	border = false,     -- thin frame around the dock
 	background = false, -- dark background behind the dock
 	alpha = 100,        -- opacity of the whole dock in percent (0 = invisible, still clickable)
@@ -159,7 +159,7 @@ end
 
 RunQueue = function()
 	if InCombatLockdown() or not next(queue) then return end
-	if UnitIsDeadOrGhost("player") or UnitCastingInfo("player") or UnitChannelInfo("player") then
+	if UnitIsDeadOrGhost("player") or MustQueue() then
 		SetQueueDeferEvents(true)
 		return
 	end
@@ -196,7 +196,7 @@ end
 local function UpdateButton(b)
 	local id = GetInventoryItemID("player", b.slot)
 	local tex = GetInventoryItemTexture("player", b.slot) or (id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id))
-	local equipped = id ~= nil or tex ~= nil
+	local equipped = SlotEquipped(b.slot)
 	b.icon:SetTexture(tex or EMPTY_ICON)
 	b.icon:SetDesaturated(not tex)
 	SetCooldown(b.cd, GetInventoryItemCooldown("player", b.slot))
@@ -261,12 +261,9 @@ Layout = function()
 		end
 		b:SetShown(show)
 	end
-	if shown > 1 then
-		if db.vertical then dock:SetSize(SIZE, SIZE * shown + GAP * (shown - 1))
-		else dock:SetSize(SIZE * shown + GAP * (shown - 1), SIZE) end
-	else
-		dock:SetSize(SIZE, SIZE)
-	end
+	local n = math.max(shown, 1)
+	local len = SIZE * n + GAP * (n - 1)
+	if db.vertical then dock:SetSize(SIZE, len) else dock:SetSize(len, SIZE) end
 	dock:ClearAllPoints()
 	local p = db.point
 	if p then dock:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else dock:SetPoint("CENTER", UIParent, "CENTER", 0, -200) end
@@ -576,7 +573,8 @@ local function Create()
 	local flyElapsed = 0
 	flyout:SetScript("OnShow", function() flyElapsed = 0 end)
 	flyout:SetScript("OnHide", function()
-		if dockTip and dockTip:GetOwner() and dockTip:GetOwner():GetParent() == flyout then dockTip:Hide() end
+		local owner = dockTip and dockTip:GetOwner()
+		if owner and owner:GetParent() == flyout then dockTip:Hide() end
 	end)
 	flyout:SetScript("OnUpdate", function(self, elapsed)
 		flyElapsed = flyElapsed + elapsed
@@ -664,10 +662,10 @@ end
 
 local FLYOUT_DIRS = { { "UP", "Upwards" }, { "DOWN", "Downwards" } }
 
-local function ApplyMinimap()
+local function SetMinimapShown(show)
+	db.minimap.hide = not show
 	if not LDBIcon then return end
-	db.minimap.hide = not db.showMinimap
-	if db.showMinimap then LDBIcon:Show(ADDON) else LDBIcon:Hide(ADDON) end
+	if show then LDBIcon:Show(ADDON) else LDBIcon:Hide(ADDON) end
 end
 
 local function BuildSettings()
@@ -694,7 +692,7 @@ local function BuildSettings()
 
 	w:Header(X, -236, "General")
 	w:Check(X, -260, "Minimap button", "Show the TrinketDock button at the minimap.",
-		function() return db.showMinimap end, function(v) db.showMinimap = v and true or false ApplyMinimap() end)
+		function() return not db.minimap.hide end, SetMinimapShown)
 
 	w:Header(210, -48, "Flyout")
 	w:Dropdown(210, -72, "Opens", 170, FLYOUT_DIRS,
@@ -763,14 +761,13 @@ local function RegisterMinimap()
 		text = ADDON,
 		icon = "Interface\\AddOns\\TrinketDock\\Icons\\minimap",
 		OnClick = function(_, button)
-			if button == "LeftButton" then TrinketDock_OnCompartmentClick() end
+			if button == "LeftButton" then ToggleSettings() end
 		end,
 		OnTooltipShow = function(tt)
 			tt:AddLine(ADDON)
 			tt:AddLine("|cffffffffLeft-click:|r settings", 0.8, 0.8, 0.8)
 		end,
 	})
-	db.minimap.hide = not db.showMinimap
 	LDBIcon:Register(ADDON, obj, db.minimap)
 end
 
@@ -812,12 +809,12 @@ events:SetScript("OnEvent", function(self, event, arg1)
 		for k, v in pairs(DEFAULTS) do
 			if db[k] == nil then db[k] = type(v) == "table" and CopyTable(v) or v end
 		end
-		db.minimap = db.minimap or {}
 		-- 0.1.0 saved { point, "UIParent", relPoint, x, y }
 		if db.point and db.point[2] == "UIParent" then
 			db.point = { db.point[1], db.point[3], db.point[4], db.point[5] }
 		end
 		db.up = nil
+		db.showMinimap = nil -- 1.4.0 mirrored db.minimap.hide
 		Create()
 		RegisterMinimap()
 		pcall(RegisterSettings)
