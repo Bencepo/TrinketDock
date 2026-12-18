@@ -11,7 +11,7 @@
 - **Queue in combat and while casting.** Trinkets cannot be swapped in combat, and a swap would cancel a cast such as your mount. The swap waits and happens the moment combat or the cast ends.
 - **Short tooltips.** Only the trinket under the mouse, without the comparison tooltips of your equipped trinkets.
 - **Light.** Bags are read only when the flyout opens. Made as a slim replacement for ItemRack's trinket menu.
-- **Your layout.** Side by side or stacked, flyout up or down, any scale, lock. Frame and background in colours of your choice, opacity from 0 to 100 %.
+- **Your layout.** Side by side or stacked, flyout up or down with 1 to 4 columns, any scale, lock. Frame and background in colours of your choice, opacity from 0 to 100 %; the button under the mouse is always fully visible.
 
 ## How to use
 

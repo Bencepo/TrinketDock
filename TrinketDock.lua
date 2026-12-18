@@ -8,7 +8,7 @@
 
 local ADDON, ns = ...
 local pairs, ipairs, next, type, tonumber, pcall, wipe = pairs, ipairs, next, type, tonumber, pcall, wipe
-local abs = math.abs
+local abs, ceil, min = math.abs, math.ceil, math.min
 local format = format
 
 local VERSION = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version") or ""
@@ -25,6 +25,7 @@ local DEFAULTS = {
 	locked = false,
 	vertical = false,
 	direction = "UP",
+	columns = 2,        -- flyout columns; 2+ opens centred over the whole dock
 	tooltips = true,
 	hidden = false,
 	minimap = {},       -- LibDBIcon position and hide flag
@@ -280,7 +281,15 @@ local function ApplyLook()
 	local bg, c, f = dock.bg, db.bgColor, db.borderColor
 	bg:SetBackdropColor(c[1], c[2], c[3], db.background and (c[4] or 0.85) or 0)
 	bg:SetBackdropBorderColor(f[1], f[2], f[3], db.border and 1 or 0)
-	dock:SetAlpha((tonumber(db.alpha) or 100) / 100)
+	-- Opacity sits on the background and each button, not on the dock, so a hovered button
+	-- (or the one whose flyout is open) can go back to full visibility on its own.
+	local a = (tonumber(db.alpha) or 100) / 100
+	dock:SetAlpha(1)
+	bg:SetAlpha(a)
+	for _, b in ipairs(buttons) do
+		local active = b:IsMouseOver() or (flyout and flyout:IsShown() and flyout.anchor == b)
+		b:SetAlpha(active and 1 or a)
+	end
 end
 
 -- Game colour picker for the frame or the background (the background also gets an opacity).
@@ -387,25 +396,30 @@ local function ShowFlyout(anchor)
 		return
 	end
 	local up = db.direction == "UP"
+	local cols = tonumber(db.columns) or 1
+	if cols < 1 then cols = 1 end
+	local n = #list
+	local step = SIZE + GAP
+	-- Rows fill from the dock outwards, left to right, so the first trinkets sit nearest the buttons.
 	for i, e in ipairs(list) do
 		local fb = FlyButton(i)
 		fb.entry = e
 		fb.icon:SetTexture(e.icon)
 		SetCooldown(fb.cd, C_Container.GetContainerItemCooldown(e.bag, e.slot))
-		if fb.up ~= up then
-			fb:ClearAllPoints()
-			local y = (i - 1) * (SIZE + GAP)
-			if up then fb:SetPoint("BOTTOMLEFT", flyout, "BOTTOMLEFT", 0, y)
-			else fb:SetPoint("TOPLEFT", flyout, "TOPLEFT", 0, -y) end
-			fb.up = up
-		end
+		local x = ((i - 1) % cols) * step
+		local y = math.floor((i - 1) / cols) * step
+		fb:ClearAllPoints()
+		if up then fb:SetPoint("BOTTOMLEFT", flyout, "BOTTOMLEFT", x, y)
+		else fb:SetPoint("TOPLEFT", flyout, "TOPLEFT", x, -y) end
 		fb:Show()
 	end
 	flyout:SetScale(db.scale)
-	flyout:SetSize(SIZE, #list * (SIZE + GAP) - GAP)
+	flyout:SetSize(min(n, cols) * step - GAP, ceil(n / cols) * step - GAP)
 	flyout:ClearAllPoints()
-	if up then flyout:SetPoint("BOTTOM", anchor, "TOP", 0, GAP)
-	else flyout:SetPoint("TOP", anchor, "BOTTOM", 0, -GAP) end
+	-- One column: over the hovered button. More columns: centred over the whole dock.
+	local base = cols > 1 and dock or anchor
+	if up then flyout:SetPoint("BOTTOM", base, "TOP", 0, GAP)
+	else flyout:SetPoint("TOP", base, "BOTTOM", 0, -GAP) end
 	flyout.anchor = anchor
 	flyout:Show()
 	UpdateQueue()
@@ -573,6 +587,7 @@ local function Create()
 	local flyElapsed = 0
 	flyout:SetScript("OnShow", function() flyElapsed = 0 end)
 	flyout:SetScript("OnHide", function()
+		ApplyLook()
 		local owner = dockTip and dockTip:GetOwner()
 		if owner and owner:GetParent() == flyout then dockTip:Hide() end
 	end)
@@ -580,7 +595,8 @@ local function Create()
 		flyElapsed = flyElapsed + elapsed
 		if flyElapsed < 0.05 then return end
 		flyElapsed = 0
-		if not (self:IsMouseOver(4, -4, -4, 4) or (self.anchor and self.anchor:IsMouseOver())) then self:Hide() end
+		if not (self:IsMouseOver(4, -4, -4, 4) or (self.anchor and self.anchor:IsMouseOver())
+			or (db.columns or 1) > 1 and dock:IsMouseOver(4, -4, -4, 4)) then self:Hide() end
 	end)
 
 	for i, slot in ipairs(SLOTS) do
@@ -641,8 +657,12 @@ local function Create()
 				t:Show()
 			end
 			if not editMode then ShowFlyout(self) end
+			ApplyLook()
 		end)
-		b:SetScript("OnLeave", HideTip)
+		b:SetScript("OnLeave", function()
+			HideTip()
+			ApplyLook()
+		end)
 		b:SetScript("PostClick", function(self, mouse, down)
 			if ns.debug then
 				print(PREFIX .. ("click %s %s, combat %s, slot %d"):format(tostring(mouse), down and "down" or "up",
@@ -661,6 +681,7 @@ end
 ---------------------------------------------------------------------------
 
 local FLYOUT_DIRS = { { "UP", "Upwards" }, { "DOWN", "Downwards" } }
+local FLYOUT_COLS = { { 1, "1 (over the button)" }, { 2, "2" }, { 3, "3" }, { 4, "4" } }
 
 local function SetMinimapShown(show)
 	db.minimap.hide = not show
@@ -672,7 +693,7 @@ local function BuildSettings()
 	local UI = LibStub("BencepoUI-1.0")
 	settingsWin = UI:CreateWindow({
 		name = "TrinketDockSettingsFrame", title = "TrinketDock", subtitle = VERSION,
-		width = 400, height = 410, accent = { 0.31, 0.76, 0.97, 1 },
+		width = 400, height = 458, accent = { 0.31, 0.76, 0.97, 1 },
 		db = db, posKey = "settingsPoint", bugUrl = BUG_URL,
 	})
 	local w = settingsWin
@@ -698,16 +719,19 @@ local function BuildSettings()
 	w:Dropdown(210, -72, "Opens", 170, FLYOUT_DIRS,
 		function() return db.direction end, function(v) db.direction = v end,
 		"Direction of the list of trinkets in your bags.")
+	w:Dropdown(210, -120, "Columns", 170, FLYOUT_COLS,
+		function() return db.columns end, function(v) db.columns = v HideFlyout() end,
+		"Trinkets per row in the flyout. With 2 or more, the flyout opens centred over both buttons, so it stays low.")
 	local reset = w:Button("Reset position", 170, function()
 		db.point = nil
 		Layout()
 	end, "Moves the dock back to the middle of the screen. The game's Edit Mode moves it too, with snapping.")
-	reset:SetPoint("TOPLEFT", 210, -130)
+	reset:SetPoint("TOPLEFT", 210, -178)
 
-	w:Header(210, -172, "Look")
-	w:Check(210, -196, "Frame", "A thin frame around the dock.",
+	w:Header(210, -220, "Look")
+	w:Check(210, -244, "Frame", "A thin frame around the dock.",
 		function() return db.border end, function(v) db.border = v and true or false ApplyLook() end)
-	w:Check(210, -220, "Background", "A dark background behind the dock.",
+	w:Check(210, -268, "Background", "A dark background behind the dock.",
 		function() return db.background end, function(v) db.background = v and true or false ApplyLook() end)
 	-- Colour swatches next to the switches: click opens the game's colour picker.
 	local function Swatch(y, key, label, tip, withAlpha)
@@ -723,19 +747,19 @@ local function BuildSettings()
 			fill:SetColorTexture(c[1], c[2], c[3], 1)
 		end)
 	end
-	Swatch(-196, "borderColor", "Frame colour", "Colour of the frame. Click to pick.", false)
-	Swatch(-220, "bgColor", "Background colour", "Colour and opacity of the background. Click to pick.", true)
+	Swatch(-244, "borderColor", "Frame colour", "Colour of the frame. Click to pick.", false)
+	Swatch(-268, "bgColor", "Background colour", "Colour and opacity of the background. Click to pick.", true)
 	local resetLook = w:Button("Reset colours", 120, function()
 		db.borderColor = CopyTable(DEFAULTS.borderColor)
 		db.bgColor = CopyTable(DEFAULTS.bgColor)
 		ApplyLook()
 	end, "Back to the default frame and background colours.")
-	resetLook:SetPoint("TOPLEFT", 210, -296)
-	w:Slider(210, -252, "Opacity", 0, 100, 5, function() return db.alpha end,
-		function(v) db.alpha = v ApplyLook() end, "Opacity of the whole dock. At 0% it is invisible but still clickable, and keybindings keep working.", 140,
+	resetLook:SetPoint("TOPLEFT", 210, -344)
+	w:Slider(210, -300, "Opacity", 0, 100, 5, function() return db.alpha end,
+		function(v) db.alpha = v ApplyLook() end, "Opacity of the whole dock. Hovering a button shows it at full opacity. At 0% it is invisible but still clickable, and keybindings keep working.", 140,
 		function(v) return format("%d%%", v) end)
 
-	w:Text(X, -336, "Click a button to use the trinket. Hover it for the flyout: left-click equips to the top slot, right-click to the bottom slot. In combat or while casting, the swap is queued and done right after. Keybindings: Options > Keybindings > TrinketDock.", 368)
+	w:Text(X, -384, "Click a button to use the trinket. Hover it for the flyout: left-click equips to the top slot, right-click to the bottom slot. In combat or while casting, the swap is queued and done right after. Keybindings: Options > Keybindings > TrinketDock.", 368)
 end
 
 local function EnsureSettings()

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- The flyout now opens in two columns, centred over the whole dock, so it stays low with many trinkets. New setting "Columns" (1 to 4) in the Flyout section; 1 is the old single column over the hovered button.
+- With two or more columns the flyout stays open while the mouse is on the dock, so you can move from one slot to the other.
+- With the opacity below 100 %, the trinket button under the mouse (and the one whose flyout is open) is shown at full opacity.
+
 ## 1.4.1
 
 - Code cleanup, no change in behaviour.
