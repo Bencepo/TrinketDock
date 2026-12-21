@@ -691,53 +691,58 @@ end
 
 local function BuildSettings()
 	local UI = LibStub("BencepoUI-1.0")
+	-- colours of the logo family with TrinketDock's blue; the player's style (Appearance) on top
+	local ACCENT = { 0.31, 0.76, 0.97, 1 }
+	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style)
 	settingsWin = UI:CreateWindow({
 		name = "TrinketDockSettingsFrame", title = "TrinketDock", subtitle = VERSION,
-		width = 400, height = 458, accent = { 0.31, 0.76, 0.97, 1 },
+		width = 400, height = 400, theme = THEME, accent = ACCENT,
 		db = db, posKey = "settingsPoint", bugUrl = BUG_URL,
 	})
 	local w = settingsWin
-	local X = 16
-	w:Header(X, -48, "Buttons")
-	w:Check(X, -72, "Show the buttons", "Hides or shows both trinket buttons.",
-		function() return not db.hidden end, function(v) db.hidden = not v Layout() end)
-	w:Check(X, -96, "Lock position", "When unlocked, Shift-drag a button to move the dock. The game's Edit Mode always moves it.",
-		function() return db.locked end, function(v) db.locked = v and true or false end)
-	w:Check(X, -120, "Vertical", "Stacks the two buttons instead of placing them side by side.",
-		function() return db.vertical end, function(v) db.vertical = v and true or false Layout() end)
-	w:Check(X, -144, "Tooltips", "Item tooltips on the buttons and in the flyout.",
-		function() return db.tooltips end, function(v) db.tooltips = v and true or false end)
-	w:Slider(X, -184, "Scale", 0.5, 2, 0.05, function() return db.scale end,
-		function(v) db.scale = v Layout() end, "Size of the buttons and the flyout.", 160,
-		function(v) return format("%.2f", v) end)
+	local L, R = 16, 210
 
-	w:Header(X, -236, "General")
-	w:Check(X, -260, "Minimap button", "Show the TrinketDock button at the minimap.",
-		function() return not db.minimap.hide end, SetMinimapShown)
-
-	w:Header(210, -48, "Flyout")
-	w:Dropdown(210, -72, "Opens", 170, FLYOUT_DIRS,
-		function() return db.direction end, function(v) db.direction = v end,
-		"Direction of the list of trinkets in your bags.")
-	w:Dropdown(210, -120, "Columns", 170, FLYOUT_COLS,
-		function() return db.columns end, function(v) db.columns = v HideFlyout() end,
-		"Trinkets per row in the flyout. With 2 or more, the flyout opens centred over both buttons, so it stays low.")
-	local reset = w:Button("Reset position", 170, function()
+	-- always visible: how it works
+	local top = w:Banner(96)
+	top:Text(10, -8, "Click a button to use the trinket. Hover it for the flyout: left-click equips to the top slot, right-click to the bottom slot. In combat or while casting, the swap is queued and done right after. Keybindings: Options > Keybindings > TrinketDock.", 356)
+	local reset = top:Button("Reset position", 150, function()
 		db.point = nil
 		Layout()
 	end, "Moves the dock back to the middle of the screen. The game's Edit Mode moves it too, with snapping.")
-	reset:SetPoint("TOPLEFT", 210, -178)
+	reset:SetPoint("TOPLEFT", 10, -64)
 
-	w:Header(210, -220, "Look")
-	w:Check(210, -244, "Frame", "A thin frame around the dock.",
+	-- collapsible sections, all closed at first
+	local sec = w:Section("buttons", "Buttons", 98)
+	sec:Check(L, -8, "Show the buttons", "Hides or shows both trinket buttons.",
+		function() return not db.hidden end, function(v) db.hidden = not v Layout() end)
+	sec:Check(L, -32, "Lock position", "When unlocked, Shift-drag a button to move the dock. The game's Edit Mode always moves it.",
+		function() return db.locked end, function(v) db.locked = v and true or false end)
+	sec:Check(R, -8, "Vertical", "Stacks the two buttons instead of placing them side by side.",
+		function() return db.vertical end, function(v) db.vertical = v and true or false Layout() end)
+	sec:Check(R, -32, "Tooltips", "Item tooltips on the buttons and in the flyout.",
+		function() return db.tooltips end, function(v) db.tooltips = v and true or false end)
+	sec:Slider(L, -62, "Scale", 0.5, 2, 0.05, function() return db.scale end,
+		function(v) db.scale = v Layout() end, "Size of the buttons and the flyout.", 160,
+		function(v) return format("%.2f", v) end)
+
+	sec = w:Section("flyout", "Flyout", 56)
+	sec:Dropdown(L, -6, "Opens", 170, FLYOUT_DIRS,
+		function() return db.direction end, function(v) db.direction = v end,
+		"Direction of the list of trinkets in your bags.")
+	sec:Dropdown(R, -6, "Columns", 170, FLYOUT_COLS,
+		function() return db.columns end, function(v) db.columns = v HideFlyout() end,
+		"Trinkets per row in the flyout. With 2 or more, the flyout opens centred over both buttons, so it stays low.")
+
+	sec = w:Section("look", "Look", 92)
+	sec:Check(L, -8, "Frame", "A thin frame around the dock.",
 		function() return db.border end, function(v) db.border = v and true or false ApplyLook() end)
-	w:Check(210, -268, "Background", "A dark background behind the dock.",
+	sec:Check(L, -32, "Background", "A dark background behind the dock.",
 		function() return db.background end, function(v) db.background = v and true or false ApplyLook() end)
 	-- Colour swatches next to the switches: click opens the game's colour picker.
 	local function Swatch(y, key, label, tip, withAlpha)
-		local sw = w:Button(label, 36, function() PickColor(key, withAlpha) end, tip)
+		local sw = sec:Button(label, 36, function() PickColor(key, withAlpha) end, tip)
 		sw:SetText("")
-		sw:SetPoint("TOPLEFT", 340, y + 2)
+		sw:SetPoint("TOPLEFT", 140, y + 2)
 		sw:SetHeight(18)
 		local fill = sw:CreateTexture(nil, "ARTWORK")
 		fill:SetPoint("TOPLEFT", 3, -3)
@@ -747,19 +752,29 @@ local function BuildSettings()
 			fill:SetColorTexture(c[1], c[2], c[3], 1)
 		end)
 	end
-	Swatch(-244, "borderColor", "Frame colour", "Colour of the frame. Click to pick.", false)
-	Swatch(-268, "bgColor", "Background colour", "Colour and opacity of the background. Click to pick.", true)
-	local resetLook = w:Button("Reset colours", 120, function()
+	Swatch(-8, "borderColor", "Frame colour", "Colour of the frame. Click to pick.", false)
+	Swatch(-32, "bgColor", "Background colour", "Colour and opacity of the background. Click to pick.", true)
+	local resetLook = sec:Button("Reset colours", 120, function()
 		db.borderColor = CopyTable(DEFAULTS.borderColor)
 		db.bgColor = CopyTable(DEFAULTS.bgColor)
 		ApplyLook()
 	end, "Back to the default frame and background colours.")
-	resetLook:SetPoint("TOPLEFT", 210, -344)
-	w:Slider(210, -300, "Opacity", 0, 100, 5, function() return db.alpha end,
+	resetLook:SetPoint("TOPLEFT", L, -62)
+	sec:Slider(R, -8, "Opacity", 0, 100, 5, function() return db.alpha end,
 		function(v) db.alpha = v ApplyLook() end, "Opacity of the whole dock. Hovering a button shows it at full opacity. At 0% it is invisible but still clickable, and keybindings keep working.", 140,
 		function(v) return format("%d%%", v) end)
 
-	w:Text(X, -384, "Click a button to use the trinket. Hover it for the flyout: left-click equips to the top slot, right-click to the bottom slot. In combat or while casting, the swap is queued and done right after. Keybindings: Options > Keybindings > TrinketDock.", 368)
+	sec = w:Section("general", "General", 32)
+	sec:Check(L, -8, "Minimap button", "Show the TrinketDock button at the minimap.",
+		function() return not db.minimap.hide end, SetMinimapShown)
+
+	sec = w:Section("style", "Appearance", 70)
+	sec:Dropdown(L, -6, "Style", 170, UI:StyleChoices(), function() return db.style or "logo" end, function(v)
+		if v == (db.style or "logo") then return end
+		db.style = v
+		UI:AskReload()
+	end, "Colours of TrinketDock's window. Applies after reloading the interface.")
+	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 170)
 end
 
 local function EnsureSettings()
@@ -773,7 +788,7 @@ local function ToggleSettings()
 end
 
 function TrinketDock_OnCompartmentClick()
-	ToggleSettings()
+	ToggleSettings() -- /tdock, /tdock menu or /tdock settings: the window
 end
 
 local function RegisterMinimap()

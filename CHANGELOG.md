@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The settings window keeps the short how-to and Reset position on top; the settings below are in sections that open and close with a click on their heading (Buttons, Flyout, Look, General, Appearance), all closed at first. The window is only as tall as the open sections.
+- Colours of the Bencepo logo family (warm black, TrinketDock blue). Appearance > Style: Logo, Slate (the old blue grey) or Graphite; applies after a reload.
+- /tdock menu (or /tdock alone) opens the window.
+
 ## 1.5.0
 
 - The flyout now opens in two columns, centred over the whole dock, so it stays low with many trinkets. New setting "Columns" (1 to 4) in the Flyout section; 1 is the old single column over the hovered button.
