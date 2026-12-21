@@ -769,8 +769,9 @@ local function BuildSettings()
 		function() return not db.minimap.hide end, SetMinimapShown)
 
 	sec = w:Section("style", "Appearance", 70)
-	sec:Dropdown(L, -6, "Style", 170, UI:StyleChoices(), function() return db.style or "logo" end, function(v)
-		if v == (db.style or "logo") then return end
+	local function CurrentStyle() return db.style or "logo" end
+	sec:Dropdown(L, -6, "Style", 170, UI:StyleChoices(), CurrentStyle, function(v)
+		if v == CurrentStyle() then return end
 		db.style = v
 		UI:AskReload()
 	end, "Colours of TrinketDock's window. Applies after reloading the interface.")
@@ -788,7 +789,7 @@ local function ToggleSettings()
 end
 
 function TrinketDock_OnCompartmentClick()
-	ToggleSettings() -- /tdock, /tdock menu or /tdock settings: the window
+	ToggleSettings()
 end
 
 local function RegisterMinimap()
@@ -831,7 +832,7 @@ SlashCmdList.TRINKETDOCK = function(msg)
 		print(PREFIX .. "click debug " .. (ns.debug and "on" or "off") .. ".")
 		return
 	end
-	ToggleSettings()
+	ToggleSettings() -- /tdock, /tdock menu or /tdock settings: the window
 end
 
 ---------------------------------------------------------------------------
