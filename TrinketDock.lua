@@ -452,38 +452,30 @@ function Skin.restyle()
 	for _, b in ipairs(Skin.all or {}) do Skin.style(b) end
 end
 
--- Game colour picker for the frame or the background (the background also gets an opacity).
-local function PickColor(key, withAlpha, default)
-	local c = db[key] or default
+-- BencepoUI's own colour picker (the game's ColorPickerFrame is left alone) for the frame or the
+-- background; the background also gets an opacity. Cancel restores the old colour, and a colour
+-- that followed the style (db[key] nil) follows it again.
+-- anchor: the swatch, the picker opens below it.
+local function PickColor(key, title, withAlpha, default, anchor)
+	local stored = db[key]
+	local c = stored or default
 	local r, g, b, a = c[1], c[2], c[3], c[4] or 1
-	local modern = ColorPickerFrame.SetupColorPickerAndShow ~= nil
-	withAlpha = withAlpha and modern and ColorPickerFrame.GetColorAlpha ~= nil
-	local function set(nr, ng, nb, na)
-		db[key] = withAlpha and { nr, ng, nb, na } or { nr, ng, nb, c[4] }
+	local function apply()
 		ApplyLook()
 		Skin.restyle()
 		if settingsWin then settingsWin:Refresh() end
 	end
-	local function swatch()
-		local nr, ng, nb = ColorPickerFrame:GetColorRGB()
-		set(nr, ng, nb, withAlpha and ColorPickerFrame:GetColorAlpha() or a)
-	end
-	local function cancel()
-		if db[key] == nil or not default then set(r, g, b, a) return end
-		db[key] = (c == default) and nil or c
-		ApplyLook() Skin.restyle()
-		if settingsWin then settingsWin:Refresh() end
-	end
-	if modern then
-		ColorPickerFrame:SetupColorPickerAndShow({ r = r, g = g, b = b, opacity = a, hasOpacity = withAlpha,
-			swatchFunc = swatch, opacityFunc = swatch, cancelFunc = cancel })
-	else
-		ColorPickerFrame.hasOpacity = false
-		ColorPickerFrame.func = swatch
-		ColorPickerFrame.cancelFunc = cancel
-		ColorPickerFrame:SetColorRGB(r, g, b)
-		ColorPickerFrame:Show()
-	end
+	LibStub("BencepoUI-1.0"):PickColor(settingsWin and settingsWin.T, title, { r, g, b, a },
+		function(nr, ng, nb, na)
+			db[key] = { nr, ng, nb, (withAlpha and na) or c[4] }
+			apply()
+		end,
+		function(ok)
+			if not ok and stored == nil and db[key] ~= nil then
+				db[key] = nil
+				apply()
+			end
+		end, withAlpha, anchor)
 end
 
 local function SavePosition()
@@ -960,11 +952,11 @@ local function BuildSettings()
 		sec:Check(L, -60, "Frame line", "A thin line around each button.",
 			function() return db.btnEdge end, function(v) db.btnEdge = v and true or false restyle() end)
 		Swatch(sec, 140, -58, function() return db.btnEdgeColor or Skin.T.line end,
-			function() PickColor("btnEdgeColor", false, Skin.T.line) end, "Colour of the frame line. Click to pick.")
+			function(sw) PickColor("btnEdgeColor", "Frame line colour", false, Skin.T.line, sw) end, "Colour of the frame line. Click to pick.")
 		sec:Check(L, -84, "Hover colour", "The line and a soft tint in this colour while the mouse is over a button.",
 			function() return db.btnHover end, function(v) db.btnHover = v and true or false restyle() end)
 		Swatch(sec, 140, -82, function() return db.btnHoverColor or Skin.T.accent end,
-			function() PickColor("btnHoverColor", false, Skin.T.accent) end, "Colour on hover. Click to pick.")
+			function(sw) PickColor("btnHoverColor", "Hover colour", false, Skin.T.accent, sw) end, "Colour on hover. Click to pick.")
 		sec:Check(R, -60, "Dark well", "A dark square behind each icon.",
 			function() return db.btnWell end, function(v) db.btnWell = v and true or false restyle() end)
 		sec:Check(R, -84, "Cooldown numbers", "The seconds left on the cooldown swipe.",
@@ -985,11 +977,11 @@ local function BuildSettings()
 	sec:Check(L, -8, "Frame", "A thin frame around the dock.",
 		function() return db.border end, function(v) db.border = v and true or false ApplyLook() end)
 	Swatch(sec, 140, -6, function() return db.borderColor end,
-		function() PickColor("borderColor", false) end, "Colour of the frame. Click to pick.")
+		function(sw) PickColor("borderColor", "Frame colour", false, nil, sw) end, "Colour of the frame. Click to pick.")
 	sec:Check(L, -32, "Background", "A dark background behind the dock.",
 		function() return db.background end, function(v) db.background = v and true or false ApplyLook() end)
 	Swatch(sec, 140, -30, function() return db.bgColor end,
-		function() PickColor("bgColor", true) end, "Colour and opacity of the background. Click to pick.")
+		function(sw) PickColor("bgColor", "Background colour", true, nil, sw) end, "Colour and opacity of the background. Click to pick.")
 	sec:Slider(R, -8, "Opacity", 0, 100, 5, function() return db.alpha end,
 		function(v) db.alpha = v ApplyLook() end, "Opacity of the whole dock. Hovering a button shows it at full opacity. At 0% it is invisible but still clickable, and keybindings keep working.", 110,
 		function(v) return format("%d%%", v) end)
