@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Dock: new slider Padding (0 to 16 px), how far frame and background reach around the buttons.
-- Settings: a section with its options in one column shows them centred; sections with two columns stay as they are.
+- Settings: the options of a section are centred from top to bottom; with one column also from left to right.
 - Frame and background of the dock follow the button shape: rounded corners for Rounded, a pill for Round.
 - Settings: switch labels and slider bars always stay inside their section (smaller font or a second line where needed).
 - New section Button look: shape (square, rounded, round), spacing, frame line and its colour, hover colour, dark well, cooldown numbers, reset. The section Look is now Dock; its colour swatches no longer cover the Opacity slider.
