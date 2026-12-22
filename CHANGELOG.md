@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: the settings toolkit no longer taints the game's popups and Escape menu (blocked actions such as stopping a cast or opening the spellbook).
 - Dock: new slider Padding (0 to 16 px), how far frame and background reach around the buttons.
 - Settings: the options of a section are centred from top to bottom; with one column also from left to right.
 - Frame and background of the dock follow the button shape: rounded corners for Rounded, a pill for Round.
