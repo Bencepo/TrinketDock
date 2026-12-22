@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The buttons and the flyout in the new look: trimmed icons in a thin frame on a dark background, the accent colour on hover, the flyout on a dark panel. Default frame and background colours follow the logo (Reset colours applies them). Appearance > Style "Blizzard (game look)" keeps the old buttons.
+- No text in the windows is cut off any more: buttons, tiles and dropdowns grow or wrap to fit their text.
 - New look of the settings window: the logo large at the top with the name in Cinzel, Report a bug, Ko-fi and the website as round buttons, the main actions as tiles with icons, sections with icons and switches instead of tick boxes.
 - The settings window keeps the short how-to and Reset position on top; the settings below are in sections that open and close with a click on their heading (Buttons, Flyout, Look, General, Appearance), all closed at first. The window is only as tall as the open sections.
 - Colours of the Bencepo logo family (warm black, TrinketDock blue). Appearance > Style: Logo, Slate (the old blue grey) or Graphite; applies after a reload.

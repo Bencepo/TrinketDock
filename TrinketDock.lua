@@ -32,8 +32,8 @@ local DEFAULTS = {
 	border = false,     -- thin frame around the dock
 	background = false, -- dark background behind the dock
 	alpha = 100,        -- opacity of the whole dock in percent (0 = invisible, still clickable)
-	borderColor = { 0.35, 0.40, 0.47 },    -- r, g, b of the frame
-	bgColor = { 0.059, 0.075, 0.094, 0.85 }, -- r, g, b, a of the background
+	borderColor = { 0.239, 0.188, 0.118 },  -- r, g, b of the frame (logo family)
+	bgColor = { 0.067, 0.055, 0.043, 0.85 }, -- r, g, b, a of the background
 }
 
 local db
@@ -292,6 +292,49 @@ local function ApplyLook()
 	end
 end
 
+-- The logo look of the Bencepo menus for the buttons and the flyout: trimmed icons in a thin
+-- frame on a dark well, the accent on hover. Appearance "Blizzard (game look)" keeps the game's.
+local Skin = { accent = { 0.31, 0.76, 0.97, 1 } }
+
+function Skin.init()
+	local UI = LibStub and LibStub("BencepoUI-1.0", true)
+	if not (UI and UI.Theme) or db.style == "blizzard" then return end
+	Skin.UI, Skin.T = UI, UI:Theme(Skin.accent, db.style)
+end
+
+function Skin.button(b)
+	local T = Skin.T
+	if not T then return end
+	b.icon:ClearAllPoints()
+	b.icon:SetPoint("TOPLEFT", 1, -1)
+	b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	b.cd:ClearAllPoints()
+	b.cd:SetPoint("TOPLEFT", 1, -1)
+	b.cd:SetPoint("BOTTOMRIGHT", -1, 1)
+	local well = b:CreateTexture(nil, "BACKGROUND")
+	well:SetAllPoints()
+	well:SetColorTexture(T.well[1], T.well[2], T.well[3], 1)
+	local edge = CreateFrame("Frame", nil, b, "BackdropTemplate")
+	edge:SetAllPoints()
+	edge:SetFrameLevel(b.cd:GetFrameLevel() + 1)
+	edge:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
+	edge:SetBackdropBorderColor(T.line[1], T.line[2], T.line[3], 1)
+	b:SetHighlightTexture(WHITE, "ADD")
+	local hl = b:GetHighlightTexture()
+	hl:ClearAllPoints()
+	hl:SetPoint("TOPLEFT", 1, -1)
+	hl:SetPoint("BOTTOMRIGHT", -1, 1)
+	hl:SetVertexColor(T.accent[1], T.accent[2], T.accent[3], 0.18)
+	if b.SetPushedTexture and b:GetPushedTexture() then
+		b:SetPushedTexture(WHITE)
+		local pt = b:GetPushedTexture()
+		pt:SetVertexColor(0, 0, 0, 0.35)
+	end
+	b:HookScript("OnEnter", function() edge:SetBackdropBorderColor(T.accent[1], T.accent[2], T.accent[3], 1) end)
+	b:HookScript("OnLeave", function() edge:SetBackdropBorderColor(T.line[1], T.line[2], T.line[3], 1) end)
+end
+
 -- Game colour picker for the frame or the background (the background also gets an opacity).
 local function PickColor(key, withAlpha)
 	local c = db[key]
@@ -362,6 +405,7 @@ local function FlyButton(i)
 	fb:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 	fb.cd = CreateFrame("Cooldown", nil, fb, "CooldownFrameTemplate")
 	fb.cd:SetAllPoints()
+	Skin.button(fb)
 	fb.mark = fb:CreateTexture(nil, "OVERLAY")
 	fb.mark:SetTexture("Interface\\Buttons\\CheckButtonHilight")
 	fb.mark:SetBlendMode("ADD")
@@ -583,6 +627,15 @@ local function Create()
 	flyout = CreateFrame("Frame", nil, UIParent)
 	flyout:SetFrameStrata("DIALOG")
 	flyout:Hide()
+	Skin.init()
+	if Skin.T then
+		-- the flyout on a dark panel with a thin line, like the menus
+		local back = CreateFrame("Frame", nil, flyout)
+		back:SetPoint("TOPLEFT", -4, 4)
+		back:SetPoint("BOTTOMRIGHT", 4, -4)
+		back:SetFrameLevel(flyout:GetFrameLevel())
+		Skin.UI:Skin(back, Skin.T, { alpha = 0.92, top = true })
+	end
 	-- Closes when the mouse leaves both the flyout and its button. It stays usable in combat: clicks queue.
 	local flyElapsed = 0
 	flyout:SetScript("OnShow", function() flyElapsed = 0 end)
@@ -615,6 +668,7 @@ local function Create()
 		b:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
 		b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
 		b.cd:SetAllPoints()
+		Skin.button(b)
 		local overlay = CreateFrame("Frame", nil, b)
 		overlay:SetAllPoints()
 		overlay:SetFrameLevel(b.cd:GetFrameLevel() + 2)
@@ -776,11 +830,11 @@ local function BuildSettings()
 
 	sec = w:Section("style", "Appearance", 70, "palette")
 	local function CurrentStyle() return db.style or "logo" end
-	sec:Dropdown(L, -6, "Style", 170, UI:StyleChoices(), CurrentStyle, function(v)
+	sec:Dropdown(L, -6, "Style", 170, UI:StyleChoices(true), CurrentStyle, function(v)
 		if v == CurrentStyle() then return end
 		db.style = v
 		UI:AskReload()
-	end, "Colours of TrinketDock's window. Applies after reloading the interface.")
+	end, "Colours of TrinketDock's window, buttons and flyout. Blizzard keeps the game's look for the buttons. Applies after reloading the interface.")
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 170)
 end
 
