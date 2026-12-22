@@ -874,7 +874,7 @@ local function BuildSettings()
 	-- colours of the logo family with TrinketDock's blue; the player's style (Appearance) on top
 	local ACCENT = { 0.31, 0.76, 0.97, 1 }
 	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style, UI:Look(db))
-	settingsWin = UI:CreateWindow({
+	settingsWin = UI:CreateWindow({ solid = true,
 		name = "TrinketDockSettingsFrame", title = "TrinketDock", addon = "TrinketDock", subtitle = VERSION,
 		width = 400, height = 400, theme = THEME, accent = ACCENT,
 		db = db, posKey = "settingsPoint", bugUrl = BUG_URL,
@@ -1016,7 +1016,7 @@ local function BuildSettings()
 		UI:AskReload()
 	end, "Colours of TrinketDock's window, buttons and flyout. Blizzard keeps the game's look for the buttons. Applies after reloading the interface.")
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 170)
-	sec:WindowLook(UI:Look(db))
+	sec:WindowLook(UI:Look(db), nil, true)
 end
 
 local function EnsureSettings()
