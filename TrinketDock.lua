@@ -365,7 +365,7 @@ local Skin = { accent = { 0.31, 0.76, 0.97, 1 } }
 function Skin.init()
 	local UI = LibStub and LibStub("BencepoUI-1.0", true)
 	if not (UI and UI.Theme) or db.style == "blizzard" then return end
-	Skin.UI, Skin.T = UI, UI:Theme(Skin.accent, db.style)
+	Skin.UI, Skin.T = UI, UI:Theme(Skin.accent, db.style, UI:Look(db))
 end
 
 local MASKS = {
@@ -873,7 +873,7 @@ local function BuildSettings()
 	local UI = LibStub("BencepoUI-1.0")
 	-- colours of the logo family with TrinketDock's blue; the player's style (Appearance) on top
 	local ACCENT = { 0.31, 0.76, 0.97, 1 }
-	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style)
+	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style, UI:Look(db))
 	settingsWin = UI:CreateWindow({
 		name = "TrinketDockSettingsFrame", title = "TrinketDock", addon = "TrinketDock", subtitle = VERSION,
 		width = 400, height = 400, theme = THEME, accent = ACCENT,
@@ -1016,6 +1016,7 @@ local function BuildSettings()
 		UI:AskReload()
 	end, "Colours of TrinketDock's window, buttons and flyout. Blizzard keeps the game's look for the buttons. Applies after reloading the interface.")
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 170)
+	sec:WindowLook(UI:Look(db))
 end
 
 local function EnsureSettings()

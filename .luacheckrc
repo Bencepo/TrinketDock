@@ -15,6 +15,7 @@ globals = {
 	"BINDING_HEADER_TRINKETDOCK",
 	"SLASH_TRINKETDOCK1",
 	"SLASH_TRINKETDOCK2",
+	"SLASH_TRINKETDOCK3",
 }
 
 exclude_files = { ".release/**", "Libs/**" }

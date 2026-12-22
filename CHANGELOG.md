@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Appearance > window look: background opacity and background colour (apply at once) and an accent colour of your own (applies after a reload), with Reset look.
 - Short command /td opens the addon (next to the long one).
 - Fix: the settings toolkit no longer taints the game's popups and Escape menu (blocked actions such as stopping a cast or opening the spellbook).
 - Dock: new slider Padding (0 to 16 px), how far frame and background reach around the buttons.
