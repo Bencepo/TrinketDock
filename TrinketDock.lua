@@ -695,7 +695,7 @@ local function BuildSettings()
 	local ACCENT = { 0.31, 0.76, 0.97, 1 }
 	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style)
 	settingsWin = UI:CreateWindow({
-		name = "TrinketDockSettingsFrame", title = "TrinketDock", subtitle = VERSION,
+		name = "TrinketDockSettingsFrame", title = "TrinketDock", addon = "TrinketDock", subtitle = VERSION,
 		width = 400, height = 400, theme = THEME, accent = ACCENT,
 		db = db, posKey = "settingsPoint", bugUrl = BUG_URL,
 	})
@@ -703,16 +703,22 @@ local function BuildSettings()
 	local L, R = 16, 210
 
 	-- always visible: how it works
-	local top = w:Banner(96)
-	top:Text(10, -8, "Click a button to use the trinket. Hover it for the flyout: left-click equips to the top slot, right-click to the bottom slot. In combat or while casting, the swap is queued and done right after. Keybindings: Options > Keybindings > TrinketDock.", 356)
-	local reset = top:Button("Reset position", 150, function()
-		db.point = nil
-		Layout()
-	end, "Moves the dock back to the middle of the screen. The game's Edit Mode moves it too, with snapping.")
-	reset:SetPoint("TOPLEFT", 10, -64)
+	local top = w:Banner(112)
+	top:Tiles(0, 0, 376, 2, {
+		{ "target", "Reset position", function()
+			db.point = nil
+			Layout()
+		end, "Moves the dock back to the middle of the screen. The game's Edit Mode moves it too, with snapping." },
+		{ "key", "Key bindings", function()
+			if not InCombatLockdown() and Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
+				Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
+			end
+		end, "Opens the game's key bindings. TrinketDock's are under AddOns." },
+	}, 50)
+	top:Text(2, -60, "Click a button to use the trinket. Hover it for the flyout: left-click equips to the top slot, right-click to the bottom slot. In combat or while casting, the swap is queued and done right after.", 372)
 
 	-- collapsible sections, all closed at first
-	local sec = w:Section("buttons", "Buttons", 98)
+	local sec = w:Section("buttons", "Buttons", 98, "layers")
 	sec:Check(L, -8, "Show the buttons", "Hides or shows both trinket buttons.",
 		function() return not db.hidden end, function(v) db.hidden = not v Layout() end)
 	sec:Check(L, -32, "Lock position", "When unlocked, Shift-drag a button to move the dock. The game's Edit Mode always moves it.",
@@ -725,7 +731,7 @@ local function BuildSettings()
 		function(v) db.scale = v Layout() end, "Size of the buttons and the flyout.", 160,
 		function(v) return format("%.2f", v) end)
 
-	sec = w:Section("flyout", "Flyout", 56)
+	sec = w:Section("flyout", "Flyout", 56, "list")
 	sec:Dropdown(L, -6, "Opens", 170, FLYOUT_DIRS,
 		function() return db.direction end, function(v) db.direction = v end,
 		"Direction of the list of trinkets in your bags.")
@@ -733,7 +739,7 @@ local function BuildSettings()
 		function() return db.columns end, function(v) db.columns = v HideFlyout() end,
 		"Trinkets per row in the flyout. With 2 or more, the flyout opens centred over both buttons, so it stays low.")
 
-	sec = w:Section("look", "Look", 92)
+	sec = w:Section("look", "Look", 92, "droplet")
 	sec:Check(L, -8, "Frame", "A thin frame around the dock.",
 		function() return db.border end, function(v) db.border = v and true or false ApplyLook() end)
 	sec:Check(L, -32, "Background", "A dark background behind the dock.",
@@ -764,11 +770,11 @@ local function BuildSettings()
 		function(v) db.alpha = v ApplyLook() end, "Opacity of the whole dock. Hovering a button shows it at full opacity. At 0% it is invisible but still clickable, and keybindings keep working.", 140,
 		function(v) return format("%d%%", v) end)
 
-	sec = w:Section("general", "General", 32)
+	sec = w:Section("general", "General", 32, "gear")
 	sec:Check(L, -8, "Minimap button", "Show the TrinketDock button at the minimap.",
 		function() return not db.minimap.hide end, SetMinimapShown)
 
-	sec = w:Section("style", "Appearance", 70)
+	sec = w:Section("style", "Appearance", 70, "palette")
 	local function CurrentStyle() return db.style or "logo" end
 	sec:Dropdown(L, -6, "Style", 170, UI:StyleChoices(), CurrentStyle, function(v)
 		if v == CurrentStyle() then return end
