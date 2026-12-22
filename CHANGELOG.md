@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Shared settings window (BencepoUI 20): simpler and faster code, no visible change.
 - Appearance > window look: background colour (applies at once) and an accent colour of your own (applies after a reload), with Reset look.
 - Short command /td opens the addon (next to the long one).
 - Fix: the settings toolkit no longer taints the game's popups and Escape menu (blocked actions such as stopping a cast or opening the spellbook).
