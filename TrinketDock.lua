@@ -1066,6 +1066,7 @@ end
 
 SLASH_TRINKETDOCK1 = "/tdock"
 SLASH_TRINKETDOCK2 = "/trinketdock"
+SLASH_TRINKETDOCK3 = "/td"
 SlashCmdList.TRINKETDOCK = function(msg)
 	if (msg or ""):lower():match("^%s*debug") then
 		ns.debug = not ns.debug
