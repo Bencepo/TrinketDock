@@ -283,11 +283,65 @@ end
 -- Frame, background and opacity. None of it is protected, so it also applies in combat.
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 local BACKDROP = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 }
+-- Nine pieces of one shape picture (corners kept, sides stretched), so the frame and background
+-- of the dock follow the button shape at any dock size.
+local ART = "Interface\\AddOns\\TrinketDock\\Libs\\BencepoUI\\art\\"
+local function Slices(parent, layer)
+	local t = {}
+	for i = 1, 9 do t[i] = parent:CreateTexture(nil, layer) end
+	function t:Set(file, cut, size, r, g, b, a)
+		local x = { 0, cut, 1 - cut, 1 }
+		local pos = { { "TOPLEFT", 0, 0 }, { "TOP", 1, 0 }, { "TOPRIGHT", 2, 0 },
+			{ "LEFT", 0, 1 }, { "CENTER", 1, 1 }, { "RIGHT", 2, 1 },
+			{ "BOTTOMLEFT", 0, 2 }, { "BOTTOM", 1, 2 }, { "BOTTOMRIGHT", 2, 2 } }
+		for i, p in ipairs(pos) do
+			local tex, col, row = self[i], p[2], p[3]
+			tex:SetTexture(file)
+			tex:SetTexCoord(x[col + 1], x[col + 2], x[row + 1], x[row + 2])
+			tex:SetVertexColor(r, g, b, a)
+			tex:ClearAllPoints()
+			-- corners keep their size, sides and centre fill the space between them
+			local x1 = col == 0 and 0 or (col == 1 and size or nil)
+			local x2 = col == 2 and 0 or (col == 1 and -size or nil)
+			local y1 = row == 0 and 0 or (row == 1 and -size or nil)
+			local y2 = row == 2 and 0 or (row == 1 and size or nil)
+			if x1 and y1 then tex:SetPoint("TOPLEFT", parent, "TOPLEFT", x1, y1) end
+			if x2 and y2 then tex:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", x2, y2) end
+			if x1 and y2 and not (x2 and y1) then tex:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x1, y2) end
+			if x2 and y1 and not (x1 and y2) then tex:SetPoint("TOPRIGHT", parent, "TOPRIGHT", x2, y1) end
+			if col ~= 1 then tex:SetWidth(size) end
+			if row ~= 1 then tex:SetHeight(size) end
+			tex:Show()
+		end
+	end
+	function t:Hide() for i = 1, 9 do self[i]:Hide() end end
+	return t
+end
+
 local function ApplyLook()
 	if not dock then return end
 	local bg, c, f = dock.bg, db.bgColor, db.borderColor
-	bg:SetBackdropColor(c[1], c[2], c[3], db.background and (c[4] or 0.85) or 0)
-	bg:SetBackdropBorderColor(f[1], f[2], f[3], db.border and 1 or 0)
+	-- the dock takes the shape of the buttons (logo styles only; Blizzard keeps the square)
+	local shape = db.style ~= "blizzard" and db.btnShape or "square"
+	local square = shape == "square"
+	bg:SetBackdropColor(c[1], c[2], c[3], (square and db.background) and (c[4] or 0.85) or 0)
+	bg:SetBackdropBorderColor(f[1], f[2], f[3], (square and db.border) and 1 or 0)
+	if not square then
+		bg.fill = bg.fill or Slices(bg, "BACKGROUND")
+		bg.line = bg.line or Slices(bg, "BORDER")
+		-- round: half circles at the ends (a pill); rounded: the corners of the buttons, a bit wider
+		local short = math.min(bg:GetWidth() or 0, bg:GetHeight() or 0)
+		if short <= 0 then short = SIZE + 8 end
+		local size = shape == "round" and math.floor(short / 2) or 12
+		local cut = shape == "round" and 0.49 or (30 / 128)
+		local fillArt = ART .. (shape == "round" and "circle" or "mask_rounded")
+		local lineArt = ART .. (shape == "round" and "ring" or "edge_rounded")
+		if db.background then bg.fill:Set(fillArt, cut, size, c[1], c[2], c[3], c[4] or 0.85) else bg.fill:Hide() end
+		if db.border then bg.line:Set(lineArt, cut, size, f[1], f[2], f[3], 1) else bg.line:Hide() end
+	elseif bg.fill then
+		bg.fill:Hide()
+		bg.line:Hide()
+	end
 	-- Opacity sits on the background and each button, not on the dock, so a hovered button
 	-- (or the one whose flyout is open) can go back to full visibility on its own.
 	local a = (tonumber(db.alpha) or 100) / 100
@@ -688,6 +742,8 @@ local function Create()
 	dock.bg:SetPoint("BOTTOMRIGHT", 4, -4)
 	dock.bg:SetFrameLevel(dock:GetFrameLevel())
 	dock.bg:SetBackdrop(BACKDROP)
+	-- the round shape's ends are half the dock's height, so they follow its size
+	dock.bg:SetScript("OnSizeChanged", function() ApplyLook() end)
 
 	flyout = CreateFrame("Frame", nil, UIParent)
 	flyout:SetFrameStrata("DIALOG")
@@ -889,7 +945,7 @@ local function BuildSettings()
 	local skinned = Skin.T ~= nil
 	sec = w:Section("buttonlook", "Button look", skinned and 164 or 34, "target")
 	if skinned then
-		local function restyle() Skin.restyle() HideFlyout() end
+		local function restyle() Skin.restyle() ApplyLook() HideFlyout() end
 		sec:Dropdown(L, -6, "Shape", 170, { { "square", "Square" }, { "rounded", "Rounded" }, { "round", "Round" } },
 			function() return db.btnShape end, function(v) db.btnShape = v restyle() end,
 			"Shape of the trinket buttons and the flyout buttons.")

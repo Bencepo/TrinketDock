@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Frame and background of the dock follow the button shape: rounded corners for Rounded, a pill for Round.
 - Settings: switch labels and slider bars always stay inside their section (smaller font or a second line where needed).
 - New section Button look: shape (square, rounded, round), spacing, frame line and its colour, hover colour, dark well, cooldown numbers, reset. The section Look is now Dock; its colour swatches no longer cover the Opacity slider.
 - Section titles are centred; dropdowns stay inside the window (a long choice uses a smaller font) and show a chevron.
