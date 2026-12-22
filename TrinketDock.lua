@@ -40,6 +40,7 @@ local DEFAULTS = {
 	btnHover = true,     -- accent colour on hover
 	cdNumbers = true,    -- countdown numbers on the cooldown swipe
 	gap = 4,             -- space between the buttons and in the flyout
+	pad = 4,             -- how far frame and background reach around the buttons
 	-- btnEdgeColor, btnHoverColor: { r, g, b } once picked; nil = colours of the style
 }
 
@@ -323,6 +324,10 @@ local function ApplyLook()
 	local bg, c, f = dock.bg, db.bgColor, db.borderColor
 	-- the dock takes the shape of the buttons (logo styles only; Blizzard keeps the square)
 	local shape = db.style ~= "blizzard" and db.btnShape or "square"
+	local pad = tonumber(db.pad) or 4
+	bg:ClearAllPoints()
+	bg:SetPoint("TOPLEFT", -pad, pad)
+	bg:SetPoint("BOTTOMRIGHT", pad, -pad)
 	local square = shape == "square"
 	bg:SetBackdropColor(c[1], c[2], c[3], (square and db.background) and (c[4] or 0.85) or 0)
 	bg:SetBackdropBorderColor(f[1], f[2], f[3], (square and db.border) and 1 or 0)
@@ -331,8 +336,8 @@ local function ApplyLook()
 		bg.line = bg.line or Slices(bg, "BORDER")
 		-- round: half circles at the ends (a pill); rounded: the corners of the buttons, a bit wider
 		local short = math.min(bg:GetWidth() or 0, bg:GetHeight() or 0)
-		if short <= 0 then short = SIZE + 8 end
-		local size = shape == "round" and math.floor(short / 2) or 12
+		if short <= 0 then short = SIZE + 2 * pad end
+		local size = shape == "round" and math.floor(short / 2) or (8 + pad)
 		local cut = shape == "round" and 0.49 or (30 / 128)
 		local fillArt = ART .. (shape == "round" and "circle" or "mask_rounded")
 		local lineArt = ART .. (shape == "round" and "ring" or "edge_rounded")
@@ -738,8 +743,8 @@ local function Create()
 	dock:SetClampedToScreen(true)
 	-- Frame and background sit behind the buttons, a few pixels around them.
 	dock.bg = CreateFrame("Frame", nil, dock, "BackdropTemplate")
-	dock.bg:SetPoint("TOPLEFT", -4, 4)
-	dock.bg:SetPoint("BOTTOMRIGHT", 4, -4)
+	dock.bg:SetPoint("TOPLEFT", -db.pad, db.pad)
+	dock.bg:SetPoint("BOTTOMRIGHT", db.pad, -db.pad)
 	dock.bg:SetFrameLevel(dock:GetFrameLevel())
 	dock.bg:SetBackdrop(BACKDROP)
 	-- the round shape's ends are half the dock's height, so they follow its size
@@ -988,6 +993,9 @@ local function BuildSettings()
 	sec:Slider(R, -8, "Opacity", 0, 100, 5, function() return db.alpha end,
 		function(v) db.alpha = v ApplyLook() end, "Opacity of the whole dock. Hovering a button shows it at full opacity. At 0% it is invisible but still clickable, and keybindings keep working.", 110,
 		function(v) return format("%d%%", v) end)
+	sec:Slider(R, -50, "Padding", 0, 16, 1, function() return db.pad end,
+		function(v) db.pad = v ApplyLook() end, "How far frame and background reach around the buttons.", 110,
+		function(v) return v .. " px" end)
 	local resetLook = sec:Button("Reset colours", 160, function()
 		db.borderColor = CopyTable(DEFAULTS.borderColor)
 		db.bgColor = CopyTable(DEFAULTS.bgColor)

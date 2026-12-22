@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Dock: new slider Padding (0 to 16 px), how far frame and background reach around the buttons.
 - Settings: a section with its options in one column shows them centred; sections with two columns stay as they are.
 - Frame and background of the dock follow the button shape: rounded corners for Rounded, a pill for Round.
 - Settings: switch labels and slider bars always stay inside their section (smaller font or a second line where needed).
