@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings: switch labels and slider bars always stay inside their section (smaller font or a second line where needed).
+- New section Button look: shape (square, rounded, round), spacing, frame line and its colour, hover colour, dark well, cooldown numbers, reset. The section Look is now Dock; its colour swatches no longer cover the Opacity slider.
 - Section titles are centred; dropdowns stay inside the window (a long choice uses a smaller font) and show a chevron.
 - The buttons and the flyout in the new look: trimmed icons in a thin frame on a dark background, the accent colour on hover, the flyout on a dark panel. Default frame and background colours follow the logo (Reset colours applies them). Appearance > Style "Blizzard (game look)" keeps the old buttons.
 - No text in the windows is cut off any more: buttons, tiles and dropdowns grow or wrap to fit their text.

@@ -17,7 +17,7 @@ local BUG_URL = "https://github.com/Bencepo/TrinketDock/issues/new/choose"
 local PREFIX = "|cff4fc3f7TrinketDock:|r "
 
 local SLOTS = { 13, 14 }
-local SIZE, GAP = 36, 4
+local SIZE = 36
 local EMPTY_ICON = "Interface\\PaperDoll\\UI-PaperDoll-Slot-Trinket"
 
 local DEFAULTS = {
@@ -34,6 +34,13 @@ local DEFAULTS = {
 	alpha = 100,        -- opacity of the whole dock in percent (0 = invisible, still clickable)
 	borderColor = { 0.239, 0.188, 0.118 },  -- r, g, b of the frame (logo family)
 	bgColor = { 0.067, 0.055, 0.043, 0.85 }, -- r, g, b, a of the background
+	btnShape = "square", -- trinket buttons: "square", "rounded" or "round"
+	btnEdge = true,      -- frame line around each button
+	btnWell = true,      -- dark well behind each icon
+	btnHover = true,     -- accent colour on hover
+	cdNumbers = true,    -- countdown numbers on the cooldown swipe
+	gap = 4,             -- space between the buttons and in the flyout
+	-- btnEdgeColor, btnHoverColor: { r, g, b } once picked; nil = colours of the style
 }
 
 local db
@@ -254,16 +261,16 @@ Layout = function()
 			if not prev then
 				b:SetPoint("TOPLEFT", dock, "TOPLEFT", 0, 0)
 			elseif db.vertical then
-				b:SetPoint("TOP", prev, "BOTTOM", 0, -GAP)
+				b:SetPoint("TOP", prev, "BOTTOM", 0, -db.gap)
 			else
-				b:SetPoint("LEFT", prev, "RIGHT", GAP, 0)
+				b:SetPoint("LEFT", prev, "RIGHT", db.gap, 0)
 			end
 			prev = b
 		end
 		b:SetShown(show)
 	end
 	local n = math.max(shown, 1)
-	local len = SIZE * n + GAP * (n - 1)
+	local len = SIZE * n + db.gap * (n - 1)
 	if db.vertical then dock:SetSize(SIZE, len) else dock:SetSize(len, SIZE) end
 	dock:ClearAllPoints()
 	local p = db.point
@@ -302,55 +309,112 @@ function Skin.init()
 	Skin.UI, Skin.T = UI, UI:Theme(Skin.accent, db.style)
 end
 
+local MASKS = {
+	round = "Interface\\CharacterFrame\\TempPortraitAlphaMask",
+	rounded = "Interface\\AddOns\\TrinketDock\\Libs\\BencepoUI\\art\\mask_rounded",
+}
+
+-- Builds the parts once; Skin.style puts the chosen look on them (also live from the settings).
 function Skin.button(b)
 	local T = Skin.T
 	if not T then return end
-	b.icon:ClearAllPoints()
-	b.icon:SetPoint("TOPLEFT", 1, -1)
-	b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
-	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	local art = Skin.UI:Art("TrinketDock")
 	b.cd:ClearAllPoints()
 	b.cd:SetPoint("TOPLEFT", 1, -1)
 	b.cd:SetPoint("BOTTOMRIGHT", -1, 1)
-	local well = b:CreateTexture(nil, "BACKGROUND")
-	well:SetAllPoints()
-	well:SetColorTexture(T.well[1], T.well[2], T.well[3], 1)
-	local edge = CreateFrame("Frame", nil, b, "BackdropTemplate")
-	edge:SetAllPoints()
-	edge:SetFrameLevel(b.cd:GetFrameLevel() + 1)
-	edge:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
-	edge:SetBackdropBorderColor(T.line[1], T.line[2], T.line[3], 1)
+	b.well = b:CreateTexture(nil, "BACKGROUND")
+	b.well:SetAllPoints()
+	b.edge = CreateFrame("Frame", nil, b, "BackdropTemplate")
+	b.edge:SetAllPoints()
+	b.edge:SetFrameLevel(b.cd:GetFrameLevel() + 1)
+	b.edge:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
+	-- the round frame line (ring art), shown instead of the square one for the round shape
+	b.ring = b.edge:CreateTexture(nil, "OVERLAY")
+	b.ring:SetTexture(art .. "ring")
+	b.ring:SetPoint("TOPLEFT", -1, 1)
+	b.ring:SetPoint("BOTTOMRIGHT", 1, -1)
+	b.hover = b.edge:CreateTexture(nil, "ARTWORK")
+	b.hover:SetPoint("TOPLEFT", 1, -1)
+	b.hover:SetPoint("BOTTOMRIGHT", -1, 1)
+	b.hover:SetTexture(WHITE)
+	b.hover:SetBlendMode("ADD")
+	b.hover:Hide()
 	b:SetHighlightTexture(WHITE, "ADD")
-	local hl = b:GetHighlightTexture()
-	hl:ClearAllPoints()
-	hl:SetPoint("TOPLEFT", 1, -1)
-	hl:SetPoint("BOTTOMRIGHT", -1, 1)
-	hl:SetVertexColor(T.accent[1], T.accent[2], T.accent[3], 0.18)
+	b:GetHighlightTexture():SetAlpha(0)
 	if b.SetPushedTexture and b:GetPushedTexture() then
 		b:SetPushedTexture(WHITE)
-		local pt = b:GetPushedTexture()
-		pt:SetVertexColor(0, 0, 0, 0.35)
+		b:GetPushedTexture():SetVertexColor(0, 0, 0, 0.35)
 	end
-	b:HookScript("OnEnter", function() edge:SetBackdropBorderColor(T.accent[1], T.accent[2], T.accent[3], 1) end)
-	b:HookScript("OnLeave", function() edge:SetBackdropBorderColor(T.line[1], T.line[2], T.line[3], 1) end)
+	b:HookScript("OnEnter", function() b.over = true Skin.style(b) end)
+	b:HookScript("OnLeave", function() b.over = false Skin.style(b) end)
+	Skin.all = Skin.all or {}
+	Skin.all[#Skin.all + 1] = b
+	Skin.style(b)
+end
+
+function Skin.style(b)
+	local T = Skin.T
+	if not (T and b.well) then return end
+	local shape = db.btnShape
+	local edge = db.btnEdgeColor or T.line
+	local hov = db.btnHoverColor or T.accent
+	local line = (b.over and db.btnHover) and hov or edge
+	-- icon: trimmed, inside the line, masked for the rounded shapes
+	b.icon:ClearAllPoints()
+	local inset = db.btnEdge and 1 or 0
+	b.icon:SetPoint("TOPLEFT", inset, -inset)
+	b.icon:SetPoint("BOTTOMRIGHT", -inset, inset)
+	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	if b.mask then b.icon:RemoveMaskTexture(b.mask) b.well:RemoveMaskTexture(b.mask) b.hover:RemoveMaskTexture(b.mask) end
+	if MASKS[shape] and b.icon.AddMaskTexture then
+		b.mask = b.mask or b:CreateMaskTexture()
+		b.mask:SetTexture(MASKS[shape], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		b.mask:SetAllPoints(b.icon)
+		b.icon:AddMaskTexture(b.mask)
+		b.well:AddMaskTexture(b.mask)
+		b.hover:AddMaskTexture(b.mask)
+	end
+	b.cd:SetUseCircularEdge(shape == "round")
+	if b.cd.SetSwipeTexture then
+		b.cd:SetSwipeTexture(MASKS[shape] or WHITE)
+	end
+	b.cd:SetHideCountdownNumbers(not db.cdNumbers)
+	b.well:SetColorTexture(T.well[1], T.well[2], T.well[3], db.btnWell and 1 or 0)
+	-- the square line for square, the ring for round; rounded uses the hover tint and well only
+	b.edge:SetBackdropBorderColor(line[1], line[2], line[3], (db.btnEdge and shape == "square") and 1 or 0)
+	b.ring:SetTexture(Skin.UI:Art("TrinketDock") .. (shape == "round" and "ring" or "edge_rounded"))
+	b.ring:SetVertexColor(line[1], line[2], line[3], 1)
+	b.ring:SetShown(db.btnEdge and shape ~= "square")
+	b.hover:SetVertexColor(hov[1], hov[2], hov[3], 0.18)
+	b.hover:SetShown(b.over and db.btnHover)
+end
+
+function Skin.restyle()
+	for _, b in ipairs(Skin.all or {}) do Skin.style(b) end
 end
 
 -- Game colour picker for the frame or the background (the background also gets an opacity).
-local function PickColor(key, withAlpha)
-	local c = db[key]
+local function PickColor(key, withAlpha, default)
+	local c = db[key] or default
 	local r, g, b, a = c[1], c[2], c[3], c[4] or 1
 	local modern = ColorPickerFrame.SetupColorPickerAndShow ~= nil
 	withAlpha = withAlpha and modern and ColorPickerFrame.GetColorAlpha ~= nil
 	local function set(nr, ng, nb, na)
 		db[key] = withAlpha and { nr, ng, nb, na } or { nr, ng, nb, c[4] }
 		ApplyLook()
+		Skin.restyle()
 		if settingsWin then settingsWin:Refresh() end
 	end
 	local function swatch()
 		local nr, ng, nb = ColorPickerFrame:GetColorRGB()
 		set(nr, ng, nb, withAlpha and ColorPickerFrame:GetColorAlpha() or a)
 	end
-	local function cancel() set(r, g, b, a) end
+	local function cancel()
+		if db[key] == nil or not default then set(r, g, b, a) return end
+		db[key] = (c == default) and nil or c
+		ApplyLook() Skin.restyle()
+		if settingsWin then settingsWin:Refresh() end
+	end
 	if modern then
 		ColorPickerFrame:SetupColorPickerAndShow({ r = r, g = g, b = b, opacity = a, hasOpacity = withAlpha,
 			swatchFunc = swatch, opacityFunc = swatch, cancelFunc = cancel })
@@ -443,6 +507,7 @@ local function ShowFlyout(anchor)
 	local cols = tonumber(db.columns) or 1
 	if cols < 1 then cols = 1 end
 	local n = #list
+	local GAP = db.gap
 	local step = SIZE + GAP
 	-- Rows fill from the dock outwards, left to right, so the first trinkets sit nearest the buttons.
 	for i, e in ipairs(list) do
@@ -793,36 +858,87 @@ local function BuildSettings()
 		function() return db.columns end, function(v) db.columns = v HideFlyout() end,
 		"Trinkets per row in the flyout. With 2 or more, the flyout opens centred over both buttons, so it stays low.")
 
-	sec = w:Section("look", "Look", 92, "droplet")
-	sec:Check(L, -8, "Frame", "A thin frame around the dock.",
-		function() return db.border end, function(v) db.border = v and true or false ApplyLook() end)
-	sec:Check(L, -32, "Background", "A dark background behind the dock.",
-		function() return db.background end, function(v) db.background = v and true or false ApplyLook() end)
-	-- Colour swatches next to the switches: click opens the game's colour picker.
-	local function Swatch(y, key, label, tip, withAlpha)
-		local sw = sec:Button(label, 36, function() PickColor(key, withAlpha) end, tip)
-		sw:SetText("")
-		sw:SetPoint("TOPLEFT", 140, y + 2)
-		sw:SetHeight(18)
+	-- A colour swatch: a small square of its own (a BencepoUI button grows to its label).
+	local function Swatch(parent, x, y, get, pick, tip)
+		local sw = CreateFrame("Button", nil, parent, "BackdropTemplate")
+		sw:SetSize(30, 18)
+		sw:SetPoint("TOPLEFT", x, y)
+		sw:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
+		sw:SetBackdropBorderColor(THEME.line[1], THEME.line[2], THEME.line[3], 1)
 		local fill = sw:CreateTexture(nil, "ARTWORK")
 		fill:SetPoint("TOPLEFT", 3, -3)
 		fill:SetPoint("BOTTOMRIGHT", -3, 3)
+		sw:SetScript("OnClick", pick)
+		sw:SetScript("OnEnter", function(self)
+			self:SetBackdropBorderColor(THEME.accent[1], THEME.accent[2], THEME.accent[3], 1)
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText(tip, 1, 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		sw:SetScript("OnLeave", function(self)
+			self:SetBackdropBorderColor(THEME.line[1], THEME.line[2], THEME.line[3], 1)
+			GameTooltip:Hide()
+		end)
 		w:OnRefresh(function()
-			local c = db[key]
+			local c = get()
 			fill:SetColorTexture(c[1], c[2], c[3], 1)
 		end)
 	end
-	Swatch(-8, "borderColor", "Frame colour", "Colour of the frame. Click to pick.", false)
-	Swatch(-32, "bgColor", "Background colour", "Colour and opacity of the background. Click to pick.", true)
-	local resetLook = sec:Button("Reset colours", 120, function()
+
+	-- the trinket buttons themselves (logo style; Blizzard keeps the game's buttons)
+	local skinned = Skin.T ~= nil
+	sec = w:Section("buttonlook", "Button look", skinned and 164 or 34, "target")
+	if skinned then
+		local function restyle() Skin.restyle() HideFlyout() end
+		sec:Dropdown(L, -6, "Shape", 170, { { "square", "Square" }, { "rounded", "Rounded" }, { "round", "Round" } },
+			function() return db.btnShape end, function(v) db.btnShape = v restyle() end,
+			"Shape of the trinket buttons and the flyout buttons.")
+		sec:Slider(R, -8, "Spacing", 0, 16, 1, function() return db.gap end,
+			function(v) db.gap = v Layout() HideFlyout() end, "Space between the buttons and in the flyout.", 110,
+			function(v) return v .. " px" end)
+		sec:Check(L, -60, "Frame line", "A thin line around each button.",
+			function() return db.btnEdge end, function(v) db.btnEdge = v and true or false restyle() end)
+		Swatch(sec, 140, -58, function() return db.btnEdgeColor or Skin.T.line end,
+			function() PickColor("btnEdgeColor", false, Skin.T.line) end, "Colour of the frame line. Click to pick.")
+		sec:Check(L, -84, "Hover colour", "The line and a soft tint in this colour while the mouse is over a button.",
+			function() return db.btnHover end, function(v) db.btnHover = v and true or false restyle() end)
+		Swatch(sec, 140, -82, function() return db.btnHoverColor or Skin.T.accent end,
+			function() PickColor("btnHoverColor", false, Skin.T.accent) end, "Colour on hover. Click to pick.")
+		sec:Check(R, -60, "Dark well", "A dark square behind each icon.",
+			function() return db.btnWell end, function(v) db.btnWell = v and true or false restyle() end)
+		sec:Check(R, -84, "Cooldown numbers", "The seconds left on the cooldown swipe.",
+			function() return db.cdNumbers end, function(v) db.cdNumbers = v and true or false restyle() end)
+		local resetBtn = sec:Button("Reset button look", 160, function()
+			db.btnShape, db.btnEdge, db.btnWell, db.btnHover, db.cdNumbers, db.gap = "square", true, true, true, true, 4
+			db.btnEdgeColor, db.btnHoverColor = nil, nil
+			restyle() Layout()
+			w:Refresh()
+		end, "Back to the default button look.")
+		resetBtn:SetPoint("TOPLEFT", L, -116)
+	else
+		sec:Text(L, -10, "The style Blizzard (game look) keeps the game's buttons. Pick another style under Appearance.", 360)
+	end
+
+	-- the dock behind the buttons
+	sec = w:Section("look", "Dock", 124, "droplet")
+	sec:Check(L, -8, "Frame", "A thin frame around the dock.",
+		function() return db.border end, function(v) db.border = v and true or false ApplyLook() end)
+	Swatch(sec, 140, -6, function() return db.borderColor end,
+		function() PickColor("borderColor", false) end, "Colour of the frame. Click to pick.")
+	sec:Check(L, -32, "Background", "A dark background behind the dock.",
+		function() return db.background end, function(v) db.background = v and true or false ApplyLook() end)
+	Swatch(sec, 140, -30, function() return db.bgColor end,
+		function() PickColor("bgColor", true) end, "Colour and opacity of the background. Click to pick.")
+	sec:Slider(R, -8, "Opacity", 0, 100, 5, function() return db.alpha end,
+		function(v) db.alpha = v ApplyLook() end, "Opacity of the whole dock. Hovering a button shows it at full opacity. At 0% it is invisible but still clickable, and keybindings keep working.", 110,
+		function(v) return format("%d%%", v) end)
+	local resetLook = sec:Button("Reset colours", 160, function()
 		db.borderColor = CopyTable(DEFAULTS.borderColor)
 		db.bgColor = CopyTable(DEFAULTS.bgColor)
 		ApplyLook()
+		w:Refresh()
 	end, "Back to the default frame and background colours.")
-	resetLook:SetPoint("TOPLEFT", L, -62)
-	sec:Slider(R, -8, "Opacity", 0, 100, 5, function() return db.alpha end,
-		function(v) db.alpha = v ApplyLook() end, "Opacity of the whole dock. Hovering a button shows it at full opacity. At 0% it is invisible but still clickable, and keybindings keep working.", 140,
-		function(v) return format("%d%%", v) end)
+	resetLook:SetPoint("TOPLEFT", L, -70)
 
 	sec = w:Section("general", "General", 32, "gear")
 	sec:Check(L, -8, "Minimap button", "Show the TrinketDock button at the minimap.",
