@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cooldown swipes: no Lua error if the game hides a trinket's cooldown from addons (secret values); the swipe then shows the game's values as they are.
 - Code: unused game globals removed from the lint settings; no visible change.
 - Fix: Options > AddOns > TrinketDock > Open no longer closes the game's options (that tainted them). The TrinketDock window opens on top of them.
 - The logo in the game (header of the windows) is round now, without the dark square corners, so it fits every background colour.

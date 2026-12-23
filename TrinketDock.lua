@@ -183,7 +183,15 @@ RunQueue = function()
 	UpdateQueue()
 end
 
+local issecret = issecretvalue or function() return false end
+
+-- Values the game hides (secret) cannot be compared: they go to the cooldown frame unchecked,
+-- which takes them as they are. Otherwise a swipe under 1.5 s (the global cooldown) is left out.
 local function SetCooldown(cd, start, duration, enable)
+	if issecret(start) or issecret(duration) or issecret(enable) then
+		if not pcall(cd.SetCooldown, cd, start, duration) then cd:Clear() end
+		return
+	end
 	if start and duration and duration > 1.5 and (enable == 1 or enable == true) then
 		cd:SetCooldown(start, duration)
 	else
