@@ -8,7 +8,7 @@
 
 local ADDON, ns = ...
 local pairs, ipairs, next, type, tonumber, pcall, wipe = pairs, ipairs, next, type, tonumber, pcall, wipe
-local abs, ceil, min = math.abs, math.ceil, math.min
+local ceil, min = math.ceil, math.min
 local format = format
 
 local VERSION = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version") or ""
@@ -51,7 +51,6 @@ local queue = {}                -- [13|14] = { link, icon }: swap waiting for th
 local pendingLayout = false
 local editMode = false          -- the game's Edit Mode is open: the dock shows and moves there
 local dragging = false
-local moverDragging = false
 local queueDeferred = false
 
 BINDING_HEADER_TRINKETDOCK = "TrinketDock"
@@ -586,143 +585,31 @@ local function ShowFlyout(anchor)
 end
 
 ---------------------------------------------------------------------------
--- Edit Mode: the dock shows there (blue, named, even when hidden) and moves like the game's
--- frames. With Edit Mode's "Snap" on it snaps flush to the other Edit Mode frames, the screen
--- edges and the screen centre lines. Edit Mode is never open in combat.
+-- Edit Mode: the dock shows there (also when hidden or unequipped) and moves like the game's
+-- frames, with Snap and its scale on a click (BencepoUI's UI:EditMode). Edit Mode is never open
+-- in combat.
 ---------------------------------------------------------------------------
 
-local mover
-
-local function SnapOn()
-	local m = EditModeManagerFrame
-	if not (m and m.IsSnapEnabled) then return false end
-	local ok, on = pcall(m.IsSnapEnabled, m)
-	return ok and on and true or false
-end
-
--- Rectangle of a frame in the dock's coordinates: left, right, bottom, top.
-local function readRect(frame, dockScale)
-	if not (frame and frame:IsVisible()) then return nil end
-	local l, r, b, t = frame:GetLeft(), frame:GetRight(), frame:GetBottom(), frame:GetTop()
-	if not (l and r and b and t) then return nil end
-	local k = frame:GetEffectiveScale() / dockScale
-	return l * k, r * k, b * k, t * k
-end
-
-local function RectIn(frame, dockScale)
-	local ok, l, r, b, t = pcall(readRect, frame, dockScale)
-	if ok and l then return l, r, b, t end
-	return nil
-end
-
-local SNAP_RANGE = 12 -- screen pixels within which an edge snaps
-local snapXs, snapYs, snapEdges = {}, {}, {}
-
-local function SnapOffset(e1, e2, e3, targets, range)
-	snapEdges[1], snapEdges[2], snapEdges[3] = e1, e2, e3
-	local best, bestAbs
-	for i = 1, 3 do
-		local e = snapEdges[i]
-		for _, tv in ipairs(targets) do
-			local d = tv - e
-			local ad = abs(d)
-			if ad <= range and (not bestAbs or ad < bestAbs) then
-				best, bestAbs = d, ad
-			end
-		end
-	end
-	return best or 0
-end
-
-local function SnapToElements(l, r, b, t)
-	local dockScale = dock:GetEffectiveScale()
-	local k = UIParent:GetEffectiveScale() / dockScale
-	local range = SNAP_RANGE * k
-	local W, H = UIParent:GetWidth() * k, UIParent:GetHeight() * k
-	wipe(snapXs); wipe(snapYs)
-	snapXs[1], snapXs[2], snapXs[3] = 0, W / 2, W
-	snapYs[1], snapYs[2], snapYs[3] = 0, H / 2, H
-	local frames = EditModeManagerFrame and EditModeManagerFrame.registeredSystemFrames
-	if type(frames) == "table" then
-		for _, other in ipairs(frames) do
-			local fl, fr, fb, ft = RectIn(other, dockScale)
-			if fl then
-				-- a frame counts for one axis only when it is near on the other one
-				if fb - range <= t and b <= ft + range then snapXs[#snapXs + 1], snapXs[#snapXs + 2], snapXs[#snapXs + 3] = fl, fr, (fl + fr) / 2 end
-				if fl - range <= r and l <= fr + range then snapYs[#snapYs + 1], snapYs[#snapYs + 2], snapYs[#snapYs + 3] = fb, ft, (fb + ft) / 2 end
-			end
-		end
-	end
-	return SnapOffset(l, r, (l + r) / 2, snapXs, range), SnapOffset(b, t, (b + t) / 2, snapYs, range)
-end
-
--- After a drag in Edit Mode: snapped (with Snap on), anchored by its top left, saved.
-local function PlaceAfterDrag()
-	local l, r, b, t = dock:GetLeft(), dock:GetRight(), dock:GetBottom(), dock:GetTop()
-	if not (l and r and b and t) then return end
-	local dx, dy = 0, 0
-	if SnapOn() then
-		local ok, x, y = pcall(SnapToElements, l, r, b, t)
-		if ok then dx, dy = x, y end
-	end
-	dock:ClearAllPoints()
-	dock:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l + dx, t + dy)
-	SavePosition()
-end
-
-local function SetEditMode(on)
-	if not dock then return end
-	if not on then
-		editMode = false
-		moverDragging = false
-		if mover then mover:Hide() end
-		Layout() -- back to shown or hidden as set (defers safely if in combat)
-		return
-	end
-	if InCombatLockdown() then return end
-	editMode = true
-	if not mover then
-		-- above the buttons, so the drag goes to the dock and not to a trinket
-		mover = CreateFrame("Frame", nil, dock, "BackdropTemplate")
-		mover:SetPoint("TOPLEFT", -4, 4)
-		mover:SetPoint("BOTTOMRIGHT", 4, -4)
-		mover:SetFrameLevel(dock:GetFrameLevel() + 20)
-		mover:SetBackdrop(BACKDROP)
-		mover:SetBackdropColor(0.25, 0.55, 1, 0.35)
-		mover:SetBackdropBorderColor(0.35, 0.65, 1, 1)
-		mover:EnableMouse(true)
-		mover:RegisterForDrag("LeftButton")
-		mover:SetScript("OnDragStart", function()
-			if InCombatLockdown() then return end
-			moverDragging = true
-			HideFlyout()
-			dock:StartMoving()
-		end)
-		mover:SetScript("OnDragStop", function()
-			if not moverDragging then return end
-			moverDragging = false
-			if not InCombatLockdown() then
-				dock:StopMovingOrSizing()
-				PlaceAfterDrag()
-			end
-		end)
-		local label = mover:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		label:SetPoint("BOTTOM", mover, "TOP", 0, 4)
-		label:SetText("TrinketDock")
-	end
-	mover:Show()
-	HideFlyout()
-	Layout() -- also when hidden or unequipped: both slots show so the dock can be placed
-end
-
 local function HookEditMode()
-	if EventRegistry and EventRegistry.RegisterCallback then
-		EventRegistry:RegisterCallback("EditMode.Enter", function() SetEditMode(true) end, dock)
-		EventRegistry:RegisterCallback("EditMode.Exit", function() SetEditMode(false) end, dock)
-	elseif EditModeManagerFrame and hooksecurefunc then
-		hooksecurefunc(EditModeManagerFrame, "EnterEditMode", function() SetEditMode(true) end)
-		hooksecurefunc(EditModeManagerFrame, "ExitEditMode", function() SetEditMode(false) end)
-	end
+	local UI = LibStub("BencepoUI-1.0")
+	UI:EditMode(dock, {
+		addon = "TrinketDock",
+		theme = UI:ApplyStyle({ accent = { 0.31, 0.76, 0.97, 1 } }, db.style),
+		onEnter = function()
+			editMode = true
+			HideFlyout()
+			Layout() -- both slots show so the dock can be placed
+		end,
+		onExit = function()
+			editMode = false
+			Layout() -- back to shown or hidden as set (defers safely if in combat)
+		end,
+		onDragStart = HideFlyout,
+		onMoved = SavePosition,
+		sliders = { { "Scale", 0.5, 2, 0.05, function() return db.scale end,
+			function(v) db.scale = v Layout() end, function(v) return format("%.2f", v) end,
+			"Size of the buttons and the flyout." } },
+	})
 end
 
 ---------------------------------------------------------------------------
@@ -812,6 +699,8 @@ local function Create()
 			dragging = false
 			if not InCombatLockdown() then
 				dock:StopMovingOrSizing()
+				-- with Edit Mode's Snap on it snaps like in Edit Mode (grid, screen, other frames)
+				LibStub("BencepoUI-1.0"):Snap(dock)
 				SavePosition()
 			end
 		end)
