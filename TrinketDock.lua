@@ -42,6 +42,8 @@ local DEFAULTS = {
 	cdNumbers = true,    -- countdown numbers on the cooldown swipe
 	gap = 4,             -- space between the buttons and in the flyout
 	pad = 4,             -- how far frame and background reach around the buttons
+	rules = {},          -- swap rules: [key] = { on, [13] = itemID, [14] = itemID }
+	ruleSwap = {},       -- what a rule put on per slot and what goes back
 	-- btnEdgeColor, btnHoverColor: { r, g, b } once picked; nil = colours of the style
 }
 
@@ -54,6 +56,7 @@ local editMode = false          -- the game's Edit Mode is open: the dock shows 
 local dragging = false
 local dropPending = false       -- a Shift-drag let go in combat: stopped and saved after combat
 local queueDeferred = false
+local rulesPending = false      -- a swap rule waits for the end of combat, a cast or death
 
 BINDING_HEADER_TRINKETDOCK = "TrinketDock"
 _G["BINDING_NAME_CLICK TrinketDockButton1:LeftButton"] = "Use top trinket"
@@ -96,11 +99,12 @@ local function BagTrinkets()
 	return bagList
 end
 
-local function FindInBags(link)
-	local getLink = C_Container.GetContainerItemLink
+-- By link, or with link nil by item ID (swap rules).
+local function FindInBags(link, itemID)
+	local getLink, getID = C_Container.GetContainerItemLink, C_Container.GetContainerItemID
 	for bag = 0, 4 do
 		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
-			if getLink(bag, slot) == link then return bag, slot end
+			if link and getLink(bag, slot) == link or not link and getID(bag, slot) == itemID then return bag, slot end
 		end
 	end
 end
@@ -184,6 +188,79 @@ RunQueue = function()
 		end
 	end
 	UpdateQueue()
+end
+
+---------------------------------------------------------------------------
+-- Swap rules: a chosen trinket while a condition holds (mounted, rested), the one worn before
+-- back when it ends. Only the events of switched-on rules are registered; the bags are read
+-- only when a swap is due. In combat, dead or casting they wait like the swap queue.
+-- db.rules[key] = { on = bool, [13] = itemID, [14] = itemID }
+-- db.ruleSwap[slot] = { rule = key, put = itemID, back = link worn before,
+-- manual = true once the player changed the slot by hand: no swap back then }
+---------------------------------------------------------------------------
+
+-- In priority order: the first rule that holds and has a trinket for a slot wins.
+local RULES = {
+	{ key = "mount", event = "PLAYER_MOUNT_DISPLAY_CHANGED", holds = function() return IsMounted() end },
+	{ key = "rest", event = "PLAYER_UPDATE_RESTING", holds = function() return IsResting() end },
+}
+local RULE_EVENTS = {}
+for _, r in ipairs(RULES) do RULE_EVENTS[r.event] = true end
+
+local function RuleFor(invSlot)
+	for _, r in ipairs(RULES) do
+		local cfg = db.rules[r.key]
+		if cfg and cfg.on and cfg[invSlot] and r.holds() then return r.key, cfg[invSlot] end
+	end
+end
+
+-- Compares what should be worn with what is worn. When a swap cannot happen now (combat, dead,
+-- casting), it runs again once that ends, so a condition that ended meanwhile swaps nothing.
+local function ApplyRules()
+	if not db then return end
+	if QueueReason() then
+		rulesPending = true
+		if not InCombatLockdown() then SetQueueDeferEvents(true) end
+		return
+	end
+	rulesPending = false
+	for _, invSlot in ipairs(SLOTS) do
+		local key, itemID = RuleFor(invSlot)
+		local st = db.ruleSwap[invSlot]
+		local cur = GetInventoryItemID("player", invSlot)
+		if key then
+			if st and (st.manual or cur == itemID) then
+				st.rule = key -- the player's own choice, or the right one already on
+			elseif cur ~= itemID then
+				local bag, slot = FindInBags(nil, itemID)
+				if bag then
+					db.ruleSwap[invSlot] = { rule = key, put = itemID,
+						back = st and st.back or GetInventoryItemLink("player", invSlot) }
+					SwapNow(bag, slot, invSlot)
+				end
+			end
+		elseif st then
+			db.ruleSwap[invSlot] = nil
+			if not st.manual and st.back and cur == st.put then
+				local bag, slot = FindInBags(st.back)
+				if bag then SwapNow(bag, slot, invSlot) end
+			end
+		end
+	end
+end
+
+-- A trinket slot changed: anything but the rule's own trinket is the player's choice.
+local function RuleSlotChanged(invSlot)
+	local st = db and db.ruleSwap[invSlot]
+	if not st or st.manual then return end
+	if GetInventoryItemID("player", invSlot) ~= st.put then st.manual = true end
+end
+
+local function RegisterRuleEvents()
+	for _, r in ipairs(RULES) do
+		local cfg = db.rules[r.key]
+		if cfg and cfg.on then events:RegisterEvent(r.event) else events:UnregisterEvent(r.event) end
+	end
 end
 
 local issecret = issecretvalue or function() return false end
@@ -1000,6 +1077,7 @@ events:SetScript("OnEvent", function(self, event, arg1)
 		end
 		db.up = nil
 		db.showMinimap = nil -- 1.4.0 mirrored db.minimap.hide
+		for _, r in ipairs(RULES) do db.rules[r.key] = db.rules[r.key] or { on = false } end
 		Create()
 		RegisterMinimap()
 		pcall(RegisterSettings)
@@ -1008,20 +1086,27 @@ events:SetScript("OnEvent", function(self, event, arg1)
 		self:RegisterEvent("BAG_UPDATE_COOLDOWN")
 		self:RegisterEvent("PLAYER_ENTERING_WORLD")
 		self:RegisterEvent("PLAYER_REGEN_ENABLED")
+		RegisterRuleEvents()
 	elseif event == "PLAYER_EQUIPMENT_CHANGED" then
 		if arg1 == 13 or arg1 == 14 then
 			local b = buttons[arg1 == 13 and 1 or 2]
 			if b then UpdateButton(b) end
+			RuleSlotChanged(arg1)
 		end
 	elseif event == "BAG_UPDATE_COOLDOWN" then
 		UpdateCooldowns()
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if dropPending then FinishDrag() end
 		if pendingLayout then Layout() end
+		if rulesPending then ApplyRules() end
 		if next(queue) then RunQueue() end
 	elseif WAIT_EVENTS[event] ~= nil then
-		if next(queue) then RunQueue() else SetQueueDeferEvents(false) end
+		if rulesPending then ApplyRules() end
+		if next(queue) then RunQueue() elseif not rulesPending then SetQueueDeferEvents(false) end
+	elseif RULE_EVENTS[event] then
+		ApplyRules()
 	else
 		UpdateAll()
+		ApplyRules() -- PLAYER_ENTERING_WORLD: mounted or rested at login, or a rule ended meanwhile
 	end
 end)
