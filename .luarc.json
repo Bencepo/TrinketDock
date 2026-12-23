@@ -10,15 +10,10 @@
   ],
   "diagnostics.globals": [
     "BINDING_HEADER_TRINKETDOCK",
-    "ColorPickerFrame",
     "CopyTable",
     "CreateSettingsButtonInitializer",
-    "EditModeManagerFrame",
-    "EventRegistry",
     "issecretvalue",
     "Settings",
-    "SettingsPanel",
-    "SlashCmdList",
-    "UISpecialFrames"
+    "SlashCmdList"
   ]
 }
