@@ -51,6 +51,7 @@ local queue = {}                -- [13|14] = { link, icon }: swap waiting for th
 local pendingLayout = false
 local editMode = false          -- the game's Edit Mode is open: the dock shows and moves there
 local dragging = false
+local dropPending = false       -- a Shift-drag let go in combat: stopped and saved after combat
 local queueDeferred = false
 
 BINDING_HEADER_TRINKETDOCK = "TrinketDock"
@@ -135,16 +136,23 @@ local function SetQueueDeferEvents(on)
 	end
 end
 
--- Equipping now would cancel a cast in progress (a mount, for example), and in combat it is not
--- allowed at all.
-local function MustQueue()
-	return InCombatLockdown() or UnitCastingInfo("player") or UnitChannelInfo("player")
+-- Why a swap has to wait, or nil: in combat equipping is not allowed, while dead it fails, and
+-- during a cast it would cancel the cast (a mount, for example).
+local WAIT_TEXT = {
+	combat = "In combat: queued, swapped when combat ends",
+	dead = "Dead: queued, swapped when you are alive again",
+	cast = "Casting: queued, swapped when the cast ends",
+}
+local function QueueReason()
+	if InCombatLockdown() then return "combat" end
+	if UnitIsDeadOrGhost("player") then return "dead" end
+	if UnitCastingInfo("player") or UnitChannelInfo("player") then return "cast" end
 end
 
--- In combat or while casting, the swap is queued and done as soon as combat or the cast ends;
+-- In combat, while dead or while casting, the swap is queued and done as soon as that ends;
 -- the same click again cancels it.
 local function Equip(entry, invSlot)
-	if MustQueue() then
+	if QueueReason() then
 		local q = queue[invSlot]
 		if q and q.link == entry.link then
 			queue[invSlot] = nil
@@ -154,7 +162,8 @@ local function Equip(entry, invSlot)
 			if queue[other] and queue[other].link == entry.link then queue[other] = nil end
 		end
 		UpdateQueue()
-		-- out of combat, RunQueue waits for the cast to end (UNIT_SPELLCAST_STOP) and swaps then
+		-- out of combat, RunQueue waits for the cast to end (UNIT_SPELLCAST_STOP) or for the player
+		-- to be alive again (PLAYER_ALIVE, PLAYER_UNGHOST) and swaps then
 		if not InCombatLockdown() then RunQueue() end
 		return
 	end
@@ -167,7 +176,7 @@ end
 
 RunQueue = function()
 	if InCombatLockdown() or not next(queue) then return end
-	if UnitIsDeadOrGhost("player") or MustQueue() then
+	if QueueReason() then
 		SetQueueDeferEvents(true)
 		return
 	end
@@ -183,7 +192,15 @@ RunQueue = function()
 	UpdateQueue()
 end
 
+local issecret = issecretvalue or function() return false end
+
+-- Values the game hides (secret) cannot be compared: they go to the cooldown frame unchecked,
+-- which takes them as they are. Otherwise a swipe under 1.5 s (the global cooldown) is left out.
 local function SetCooldown(cd, start, duration, enable)
+	if issecret(start) or issecret(duration) or issecret(enable) then
+		if not pcall(cd.SetCooldown, cd, start, duration) then cd:Clear() end
+		return
+	end
 	if start and duration and duration > 1.5 and (enable == 1 or enable == true) then
 		cd:SetCooldown(start, duration)
 	else
@@ -482,6 +499,15 @@ local function SavePosition()
 	db.point = { p, rp, x, y }
 end
 
+-- End of a Shift-drag: with Edit Mode's Snap on it snaps like in Edit Mode (grid, screen, other
+-- frames). Out of combat only: the dock holds the secure buttons.
+local function FinishDrag()
+	dropPending = false
+	dock:StopMovingOrSizing()
+	LibStub("BencepoUI-1.0"):Snap(dock)
+	SavePosition()
+end
+
 ---------------------------------------------------------------------------
 -- Flyout
 ---------------------------------------------------------------------------
@@ -534,11 +560,8 @@ local function FlyButton(i)
 		local t = OpenTip(self)
 		t:SetBagItem(self.entry.bag, self.entry.slot)
 		t:AddLine("Left-click: top slot   Right-click: bottom slot", 0.31, 0.76, 0.97)
-		if InCombatLockdown() then
-			t:AddLine("In combat: queued, swapped when combat ends", 1, 0.82, 0)
-		elseif MustQueue() then
-			t:AddLine("Casting: queued, swapped when the cast ends", 1, 0.82, 0)
-		end
+		local why = QueueReason()
+		if why then t:AddLine(WAIT_TEXT[why], 1, 0.82, 0) end
 		t:Show()
 	end)
 	fb:SetScript("OnLeave", HideTip)
@@ -697,12 +720,9 @@ local function Create()
 		b:SetScript("OnDragStop", function()
 			if not dragging then return end
 			dragging = false
-			if not InCombatLockdown() then
-				dock:StopMovingOrSizing()
-				-- with Edit Mode's Snap on it snaps like in Edit Mode (grid, screen, other frames)
-				LibStub("BencepoUI-1.0"):Snap(dock)
-				SavePosition()
-			end
+			-- combat started during the drag: finish it when combat ends (before, the dock kept
+			-- moving until the next drag and its place was not saved)
+			if InCombatLockdown() then dropPending = true else FinishDrag() end
 		end)
 		b:SetScript("OnEnter", function(self)
 			if db.tooltips then
@@ -713,7 +733,7 @@ local function Create()
 					t:SetText(self.slot == 13 and "Top trinket slot" or "Bottom trinket slot")
 				end
 				local q = queue[self.slot]
-				if q then t:AddLine("Queued after combat: " .. q.link, 1, 0.82, 0) end
+				if q then t:AddLine("Queued: " .. q.link, 1, 0.82, 0) end
 				if not db.locked then t:AddLine("Shift-drag to move", 0.31, 0.76, 0.97) end
 				t:Show()
 			end
@@ -938,10 +958,11 @@ local function RegisterSettings()
 	local category, layout = Settings.RegisterVerticalLayoutCategory("TrinketDock")
 	if layout and CreateSettingsButtonInitializer then
 		layout:AddInitializer(CreateSettingsButtonInitializer("TrinketDock has its own settings window", "Open", function()
-			if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+			-- the game's options stay open under it: HideUIPanel from addon code taints the game's
+			-- panels (as closing the auction house did, BencepoUI minor 14)
 			if not db then return end
 			EnsureSettings():Show()
-		end, "The window can be dragged anywhere and stays open while you play.", true))
+		end, "Opens the TrinketDock settings. The window can be dragged anywhere and stays open while you play.", true))
 	end
 	Settings.RegisterAddOnCategory(category)
 end
@@ -994,6 +1015,7 @@ events:SetScript("OnEvent", function(self, event, arg1)
 	elseif event == "BAG_UPDATE_COOLDOWN" then
 		UpdateCooldowns()
 	elseif event == "PLAYER_REGEN_ENABLED" then
+		if dropPending then FinishDrag() end
 		if pendingLayout then Layout() end
 		if next(queue) then RunQueue() end
 	elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
