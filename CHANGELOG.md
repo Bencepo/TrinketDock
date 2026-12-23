@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The logo in the game (header of the windows) is round now, without the dark square corners, so it fits every background colour.
 - Shared settings window (BencepoUI 20): simpler and faster code, no visible change.
 - Shared settings window (BencepoUI 21): the colour boxes of the window look (background and accent colour) open a small colour picker in the addon's look, with 16 presets and a hex field, instead of the game's. The prompt to reload after a style or accent change is a small window in the same look.
 - Frame line, hover, frame and background colours (settings window): the toolkit's own colour picker in the look of the settings window instead of the game's, opening below the colour box; the background colour has its opacity slider in it, and Cancel puts the old colour back. Shared settings window (BencepoUI 22): a background colour of your own under Appearance > window look now also colours the panels, darker than the frame, and the picker offers a light silver grey instead of the TrinketDock blue.
