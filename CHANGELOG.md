@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Swapping while dead: a click in the flyout now queues the trinket and swaps it once you are alive again (before, the click did nothing). The flyout tooltip says so. The queued line on a dock button reads "Queued:" instead of "Queued after combat:", since a swap also waits for a cast.
 - Cooldown swipes: no Lua error if the game hides a trinket's cooldown from addons (secret values); the swipe then shows the game's values as they are.
 - Code: unused game globals removed from the lint settings; no visible change.
 - Fix: Options > AddOns > TrinketDock > Open no longer closes the game's options (that tainted them). The TrinketDock window opens on top of them.

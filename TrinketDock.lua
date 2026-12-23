@@ -135,16 +135,23 @@ local function SetQueueDeferEvents(on)
 	end
 end
 
--- Equipping now would cancel a cast in progress (a mount, for example), and in combat it is not
--- allowed at all.
-local function MustQueue()
-	return InCombatLockdown() or UnitCastingInfo("player") or UnitChannelInfo("player")
+-- Why a swap has to wait, or nil: in combat equipping is not allowed, while dead it fails, and
+-- during a cast it would cancel the cast (a mount, for example).
+local WAIT_TEXT = {
+	combat = "In combat: queued, swapped when combat ends",
+	dead = "Dead: queued, swapped when you are alive again",
+	cast = "Casting: queued, swapped when the cast ends",
+}
+local function QueueReason()
+	if InCombatLockdown() then return "combat" end
+	if UnitIsDeadOrGhost("player") then return "dead" end
+	if UnitCastingInfo("player") or UnitChannelInfo("player") then return "cast" end
 end
 
--- In combat or while casting, the swap is queued and done as soon as combat or the cast ends;
+-- In combat, while dead or while casting, the swap is queued and done as soon as that ends;
 -- the same click again cancels it.
 local function Equip(entry, invSlot)
-	if MustQueue() then
+	if QueueReason() then
 		local q = queue[invSlot]
 		if q and q.link == entry.link then
 			queue[invSlot] = nil
@@ -154,7 +161,8 @@ local function Equip(entry, invSlot)
 			if queue[other] and queue[other].link == entry.link then queue[other] = nil end
 		end
 		UpdateQueue()
-		-- out of combat, RunQueue waits for the cast to end (UNIT_SPELLCAST_STOP) and swaps then
+		-- out of combat, RunQueue waits for the cast to end (UNIT_SPELLCAST_STOP) or for the player
+		-- to be alive again (PLAYER_ALIVE, PLAYER_UNGHOST) and swaps then
 		if not InCombatLockdown() then RunQueue() end
 		return
 	end
@@ -167,7 +175,7 @@ end
 
 RunQueue = function()
 	if InCombatLockdown() or not next(queue) then return end
-	if UnitIsDeadOrGhost("player") or MustQueue() then
+	if QueueReason() then
 		SetQueueDeferEvents(true)
 		return
 	end
@@ -542,11 +550,8 @@ local function FlyButton(i)
 		local t = OpenTip(self)
 		t:SetBagItem(self.entry.bag, self.entry.slot)
 		t:AddLine("Left-click: top slot   Right-click: bottom slot", 0.31, 0.76, 0.97)
-		if InCombatLockdown() then
-			t:AddLine("In combat: queued, swapped when combat ends", 1, 0.82, 0)
-		elseif MustQueue() then
-			t:AddLine("Casting: queued, swapped when the cast ends", 1, 0.82, 0)
-		end
+		local why = QueueReason()
+		if why then t:AddLine(WAIT_TEXT[why], 1, 0.82, 0) end
 		t:Show()
 	end)
 	fb:SetScript("OnLeave", HideTip)
@@ -721,7 +726,7 @@ local function Create()
 					t:SetText(self.slot == 13 and "Top trinket slot" or "Bottom trinket slot")
 				end
 				local q = queue[self.slot]
-				if q then t:AddLine("Queued after combat: " .. q.link, 1, 0.82, 0) end
+				if q then t:AddLine("Queued: " .. q.link, 1, 0.82, 0) end
 				if not db.locked then t:AddLine("Shift-drag to move", 0.31, 0.76, 0.97) end
 				t:Show()
 			end
