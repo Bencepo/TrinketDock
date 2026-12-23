@@ -51,6 +51,7 @@ local queue = {}                -- [13|14] = { link, icon }: swap waiting for th
 local pendingLayout = false
 local editMode = false          -- the game's Edit Mode is open: the dock shows and moves there
 local dragging = false
+local dropPending = false       -- a Shift-drag let go in combat: stopped and saved after combat
 local queueDeferred = false
 
 BINDING_HEADER_TRINKETDOCK = "TrinketDock"
@@ -498,6 +499,15 @@ local function SavePosition()
 	db.point = { p, rp, x, y }
 end
 
+-- End of a Shift-drag: with Edit Mode's Snap on it snaps like in Edit Mode (grid, screen, other
+-- frames). Out of combat only: the dock holds the secure buttons.
+local function FinishDrag()
+	dropPending = false
+	dock:StopMovingOrSizing()
+	LibStub("BencepoUI-1.0"):Snap(dock)
+	SavePosition()
+end
+
 ---------------------------------------------------------------------------
 -- Flyout
 ---------------------------------------------------------------------------
@@ -710,12 +720,9 @@ local function Create()
 		b:SetScript("OnDragStop", function()
 			if not dragging then return end
 			dragging = false
-			if not InCombatLockdown() then
-				dock:StopMovingOrSizing()
-				-- with Edit Mode's Snap on it snaps like in Edit Mode (grid, screen, other frames)
-				LibStub("BencepoUI-1.0"):Snap(dock)
-				SavePosition()
-			end
+			-- combat started during the drag: finish it when combat ends (before, the dock kept
+			-- moving until the next drag and its place was not saved)
+			if InCombatLockdown() then dropPending = true else FinishDrag() end
 		end)
 		b:SetScript("OnEnter", function(self)
 			if db.tooltips then
@@ -1008,6 +1015,7 @@ events:SetScript("OnEvent", function(self, event, arg1)
 	elseif event == "BAG_UPDATE_COOLDOWN" then
 		UpdateCooldowns()
 	elseif event == "PLAYER_REGEN_ENABLED" then
+		if dropPending then FinishDrag() end
 		if pendingLayout then Layout() end
 		if next(queue) then RunQueue() end
 	elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then

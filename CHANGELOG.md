@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: if combat starts while you Shift-drag the dock, the drag is now ended and the new place saved (and snapped) when combat is over. Before, the drag was never ended and the place was lost at the next login.
 - Swapping while dead: a click in the flyout now queues the trinket and swaps it once you are alive again (before, the click did nothing). The flyout tooltip says so. The queued line on a dock button reads "Queued:" instead of "Queued after combat:", since a swap also waits for a cast.
 - Cooldown swipes: no Lua error if the game hides a trinket's cooldown from addons (secret values); the swipe then shows the game's values as they are.
 - Code: unused game globals removed from the lint settings; no visible change.

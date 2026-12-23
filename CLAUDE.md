@@ -16,7 +16,7 @@ Ben used ItemRack only for its trinket menu. SpikeSpotter showed ItemRack costin
 ## Rules
 
 - Empty slots are hidden (`Layout`, `SlotEquipped`); with none equipped the dock hides, Edit Mode shows both. Tooltips use an own `TrinketDockTooltip` without item comparison (1.3.0).
-- No background work. Bags are read only in `ShowFlyout`. Events: `PLAYER_EQUIPMENT_CHANGED` (13/14 only), `BAG_UPDATE_COOLDOWN`, `PLAYER_ENTERING_WORLD`, `PLAYER_REGEN_ENABLED` (only applies a layout change deferred from combat).
+- No background work. Bags are read only in `ShowFlyout`. Events: `PLAYER_EQUIPMENT_CHANGED` (13/14 only), `BAG_UPDATE_COOLDOWN`, `PLAYER_ENTERING_WORLD`, `PLAYER_REGEN_ENABLED` (only applies what waited for the end of combat: a layout change, a Shift-drag let go in combat, the swap queue).
 - Secure buttons: never move, scale, show or hide the dock in combat; `Layout()` defers itself to `PLAYER_REGEN_ENABLED`.
 - Edit Mode through BencepoUI's `UI:EditMode` (`HookEditMode`): the lib's mover takes the drag and snaps with Edit Mode's Snap; `onEnter`/`onExit` show both slots and restore the layout. A Shift-drag outside Edit Mode ends in `UI:Snap`. Edit Mode is never open in combat.
 - Never close or hide the game's own panels from addon code (`HideUIPanel(SettingsPanel)` and the like, Ben, Dec 2026): it taints them. The settings window (strata DIALOG) opens on top of the game's options instead.
