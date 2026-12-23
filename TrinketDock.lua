@@ -16,6 +16,7 @@ if VERSION:find("@") then VERSION = "dev" end
 local BUG_URL = "https://github.com/Bencepo/TrinketDock/issues/new/choose"
 local PREFIX = "|cff4fc3f7TrinketDock:|r "
 
+local BLUE = { 0.31, 0.76, 0.97 } -- TrinketDock's accent (PREFIX in chat too)
 local SLOTS = { 13, 14 }
 local SIZE = 36
 local EMPTY_ICON = "Interface\\PaperDoll\\UI-PaperDoll-Slot-Trinket"
@@ -62,13 +63,6 @@ _G["BINDING_NAME_CLICK TrinketDockButton2:LeftButton"] = "Use bottom trinket"
 -- Bags and equipping
 ---------------------------------------------------------------------------
 
-local function EquipLoc(itemID)
-	local f = C_Item and C_Item.GetItemInfoInstant
-	if not (f and itemID) then return nil end
-	local _, _, _, loc = f(itemID)
-	return loc
-end
-
 local bagList, bagPool = {}, {}
 
 local function BagTrinkets()
@@ -76,13 +70,14 @@ local function BagTrinkets()
 	local n = 0
 	local getID = C_Container.GetContainerItemID
 	local getLink = C_Container.GetContainerItemLink
-	local getIcon = C_Item and C_Item.GetItemIconByID
+	local getIcon = C_Item.GetItemIconByID
+	local getInfo = C_Item.GetItemInfoInstant
 	for bag = 0, 4 do
 		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
 			local itemID = getID(bag, slot)
-			if itemID and EquipLoc(itemID) == "INVTYPE_TRINKET" then
+			if itemID and select(4, getInfo(itemID)) == "INVTYPE_TRINKET" then
 				local link = getLink(bag, slot)
-				local icon = getIcon and getIcon(itemID)
+				local icon = getIcon(itemID)
 				if not icon then
 					local info = C_Container.GetContainerItemInfo(bag, slot)
 					icon = info and info.iconFileID
@@ -120,19 +115,18 @@ end
 local UpdateQueue -- defined with the dock
 local RunQueue
 
+-- Registered only while a swap waits outside combat: the end of a cast, alive again.
+-- true: a unit event of the player.
+local WAIT_EVENTS = { UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_CHANNEL_STOP = true,
+	PLAYER_ALIVE = false, PLAYER_UNGHOST = false }
+
 local function SetQueueDeferEvents(on)
 	if queueDeferred == on or not events then return end
 	queueDeferred = on
-	if on then
-		events:RegisterUnitEvent("UNIT_SPELLCAST_STOP", "player")
-		events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
-		events:RegisterEvent("PLAYER_ALIVE")
-		events:RegisterEvent("PLAYER_UNGHOST")
-	else
-		events:UnregisterEvent("UNIT_SPELLCAST_STOP")
-		events:UnregisterEvent("UNIT_SPELLCAST_CHANNEL_STOP")
-		events:UnregisterEvent("PLAYER_ALIVE")
-		events:UnregisterEvent("PLAYER_UNGHOST")
+	for event, unit in pairs(WAIT_EVENTS) do
+		if not on then events:UnregisterEvent(event)
+		elseif unit then events:RegisterUnitEvent(event, "player")
+		else events:RegisterEvent(event) end
 	end
 end
 
@@ -220,7 +214,7 @@ end
 
 local function UpdateButton(b)
 	local id = GetInventoryItemID("player", b.slot)
-	local tex = GetInventoryItemTexture("player", b.slot) or (id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id))
+	local tex = GetInventoryItemTexture("player", b.slot) or (id and C_Item.GetItemIconByID(id))
 	local equipped = SlotEquipped(b.slot)
 	b.icon:SetTexture(tex or EMPTY_ICON)
 	b.icon:SetDesaturated(not tex)
@@ -251,8 +245,8 @@ function UpdateQueue()
 	end
 	for _, fb in ipairs(flyButtons) do
 		if fb:IsShown() and fb.entry then
-			local mark = (queue[13] and queue[13].link == fb.entry.link) or (queue[14] and queue[14].link == fb.entry.link)
-			fb.mark:SetShown(mark and true or false)
+			local link = fb.entry.link
+			fb.mark:SetShown((queue[13] ~= nil and queue[13].link == link) or (queue[14] ~= nil and queue[14].link == link))
 		end
 	end
 end
@@ -376,24 +370,29 @@ end
 
 -- The logo look of the Bencepo menus for the buttons and the flyout: trimmed icons in a thin
 -- frame on a dark well, the accent on hover. Appearance "Blizzard (game look)" keeps the game's.
-local Skin = { accent = { 0.31, 0.76, 0.97, 1 } }
+local Skin = {}
+
+-- Colours of the logo family with TrinketDock's blue and the player's style and window look on
+-- top. A new table each time: ApplyStyle writes into the accent it is given.
+local function Theme()
+	local UI = LibStub("BencepoUI-1.0")
+	return UI:ApplyStyle({ accent = { BLUE[1], BLUE[2], BLUE[3], 1 } }, db.style, UI:Look(db))
+end
 
 function Skin.init()
-	local UI = LibStub and LibStub("BencepoUI-1.0", true)
-	if not (UI and UI.Theme) or db.style == "blizzard" then return end
-	Skin.UI, Skin.T = UI, UI:Theme(Skin.accent, db.style, UI:Look(db))
+	if db.style == "blizzard" then return end
+	Skin.UI, Skin.T = LibStub("BencepoUI-1.0"), Theme()
 end
 
 local MASKS = {
 	round = "Interface\\CharacterFrame\\TempPortraitAlphaMask",
-	rounded = "Interface\\AddOns\\TrinketDock\\Libs\\BencepoUI\\art\\mask_rounded",
+	rounded = ART .. "mask_rounded",
 }
 
 -- Builds the parts once; Skin.style puts the chosen look on them (also live from the settings).
 function Skin.button(b)
 	local T = Skin.T
 	if not T then return end
-	local art = Skin.UI:Art("TrinketDock")
 	b.cd:ClearAllPoints()
 	b.cd:SetPoint("TOPLEFT", 1, -1)
 	b.cd:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -405,7 +404,6 @@ function Skin.button(b)
 	b.edge:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
 	-- the round frame line (ring art), shown instead of the square one for the round shape
 	b.ring = b.edge:CreateTexture(nil, "OVERLAY")
-	b.ring:SetTexture(art .. "ring")
 	b.ring:SetPoint("TOPLEFT", -1, 1)
 	b.ring:SetPoint("BOTTOMRIGHT", 1, -1)
 	b.hover = b.edge:CreateTexture(nil, "ARTWORK")
@@ -457,7 +455,7 @@ function Skin.style(b)
 	b.well:SetColorTexture(T.well[1], T.well[2], T.well[3], db.btnWell and 1 or 0)
 	-- the square line for square, the ring for round; rounded uses the hover tint and well only
 	b.edge:SetBackdropBorderColor(line[1], line[2], line[3], (db.btnEdge and shape == "square") and 1 or 0)
-	b.ring:SetTexture(Skin.UI:Art("TrinketDock") .. (shape == "round" and "ring" or "edge_rounded"))
+	b.ring:SetTexture(ART .. (shape == "round" and "ring" or "edge_rounded"))
 	b.ring:SetVertexColor(line[1], line[2], line[3], 1)
 	b.ring:SetShown(db.btnEdge and shape ~= "square")
 	b.hover:SetVertexColor(hov[1], hov[2], hov[3], 0.18)
@@ -559,7 +557,7 @@ local function FlyButton(i)
 		if not (db.tooltips and self.entry) then return end
 		local t = OpenTip(self)
 		t:SetBagItem(self.entry.bag, self.entry.slot)
-		t:AddLine("Left-click: top slot   Right-click: bottom slot", 0.31, 0.76, 0.97)
+		t:AddLine("Left-click: top slot   Right-click: bottom slot", BLUE[1], BLUE[2], BLUE[3])
 		local why = QueueReason()
 		if why then t:AddLine(WAIT_TEXT[why], 1, 0.82, 0) end
 		t:Show()
@@ -613,11 +611,16 @@ end
 -- in combat.
 ---------------------------------------------------------------------------
 
+-- Scale of the dock and the flyout, in the settings window and Edit Mode's panel.
+local function GetScale() return db.scale end
+local function SetScale(v) db.scale = v Layout() end
+local function ScaleText(v) return format("%.2f", v) end
+
 local function HookEditMode()
 	local UI = LibStub("BencepoUI-1.0")
 	UI:EditMode(dock, {
 		addon = "TrinketDock",
-		theme = UI:ApplyStyle({ accent = { 0.31, 0.76, 0.97, 1 } }, db.style, UI:Look(db)),
+		theme = Theme(),
 		onEnter = function()
 			editMode = true
 			HideFlyout()
@@ -629,9 +632,7 @@ local function HookEditMode()
 		end,
 		onDragStart = HideFlyout,
 		onMoved = SavePosition,
-		sliders = { { "Scale", 0.5, 2, 0.05, function() return db.scale end,
-			function(v) db.scale = v Layout() end, function(v) return format("%.2f", v) end,
-			"Size of the buttons and the flyout." } },
+		sliders = { { "Scale", 0.5, 2, 0.05, GetScale, SetScale, ScaleText, "Size of the buttons and the flyout." } },
 	})
 end
 
@@ -644,9 +645,7 @@ local function Create()
 	dock:SetMovable(true)
 	dock:SetClampedToScreen(true)
 	-- Frame and background sit behind the buttons, a few pixels around them.
-	dock.bg = CreateFrame("Frame", nil, dock, "BackdropTemplate")
-	dock.bg:SetPoint("TOPLEFT", -db.pad, db.pad)
-	dock.bg:SetPoint("BOTTOMRIGHT", db.pad, -db.pad)
+	dock.bg = CreateFrame("Frame", nil, dock, "BackdropTemplate") -- placed by ApplyLook
 	dock.bg:SetFrameLevel(dock:GetFrameLevel())
 	dock.bg:SetBackdrop(BACKDROP)
 	-- the round shape's ends are half the dock's height, so they follow its size
@@ -734,7 +733,7 @@ local function Create()
 				end
 				local q = queue[self.slot]
 				if q then t:AddLine("Queued: " .. q.link, 1, 0.82, 0) end
-				if not db.locked then t:AddLine("Shift-drag to move", 0.31, 0.76, 0.97) end
+				if not db.locked then t:AddLine("Shift-drag to move", BLUE[1], BLUE[2], BLUE[3]) end
 				t:Show()
 			end
 			if not editMode then ShowFlyout(self) end
@@ -761,8 +760,15 @@ end
 -- Settings: a window of its own, live while you play
 ---------------------------------------------------------------------------
 
+local BUTTON_LOOK = { "btnShape", "btnEdge", "btnWell", "btnHover", "cdNumbers", "gap" } -- Reset button look
 local FLYOUT_DIRS = { { "UP", "Upwards" }, { "DOWN", "Downwards" } }
 local FLYOUT_COLS = { { 1, "1 (over the button)" }, { 2, "2" }, { 3, "3" }, { 4, "4" } }
+
+-- get and set of a switch for db[key]; after() runs once it changed.
+local function Bool(key, after)
+	return function() return db[key] end,
+		function(v) db[key] = v and true or false if after then after() end end
+end
 
 local function SetMinimapShown(show)
 	db.minimap.hide = not show
@@ -772,12 +778,10 @@ end
 
 local function BuildSettings()
 	local UI = LibStub("BencepoUI-1.0")
-	-- colours of the logo family with TrinketDock's blue; the player's style (Appearance) on top
-	local ACCENT = { 0.31, 0.76, 0.97, 1 }
-	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style, UI:Look(db))
+	local THEME = Theme()
 	settingsWin = UI:CreateWindow({ solid = true,
 		name = "TrinketDockSettingsFrame", title = "TrinketDock", addon = "TrinketDock", subtitle = VERSION,
-		width = 400, height = 400, theme = THEME, accent = ACCENT,
+		width = 400, height = 400, theme = THEME, accent = THEME.accent,
 		db = db, posKey = "settingsPoint", bugUrl = BUG_URL,
 	})
 	local w = settingsWin
@@ -803,14 +807,12 @@ local function BuildSettings()
 	sec:Check(L, -8, "Show the buttons", "Hides or shows both trinket buttons.",
 		function() return not db.hidden end, function(v) db.hidden = not v Layout() end)
 	sec:Check(L, -32, "Lock position", "When unlocked, Shift-drag a button to move the dock. The game's Edit Mode always moves it.",
-		function() return db.locked end, function(v) db.locked = v and true or false end)
+		Bool("locked"))
 	sec:Check(R, -8, "Vertical", "Stacks the two buttons instead of placing them side by side.",
-		function() return db.vertical end, function(v) db.vertical = v and true or false Layout() end)
+		Bool("vertical", Layout))
 	sec:Check(R, -32, "Tooltips", "Item tooltips on the buttons and in the flyout.",
-		function() return db.tooltips end, function(v) db.tooltips = v and true or false end)
-	sec:Slider(L, -62, "Scale", 0.5, 2, 0.05, function() return db.scale end,
-		function(v) db.scale = v Layout() end, "Size of the buttons and the flyout.", 160,
-		function(v) return format("%.2f", v) end)
+		Bool("tooltips"))
+	sec:Slider(L, -62, "Scale", 0.5, 2, 0.05, GetScale, SetScale, "Size of the buttons and the flyout.", 160, ScaleText)
 
 	sec = w:Section("flyout", "Flyout", 56, "list")
 	sec:Dropdown(L, -6, "Opens", 170, FLYOUT_DIRS,
@@ -859,19 +861,19 @@ local function BuildSettings()
 			function(v) db.gap = v Layout() HideFlyout() end, "Space between the buttons and in the flyout.", 110,
 			function(v) return v .. " px" end)
 		sec:Check(L, -60, "Frame line", "A thin line around each button.",
-			function() return db.btnEdge end, function(v) db.btnEdge = v and true or false restyle() end)
+			Bool("btnEdge", restyle))
 		Swatch(sec, 140, -58, function() return db.btnEdgeColor or Skin.T.line end,
 			function(sw) PickColor("btnEdgeColor", "Frame line colour", false, Skin.T.line, sw) end, "Colour of the frame line. Click to pick.")
 		sec:Check(L, -84, "Hover colour", "The line and a soft tint in this colour while the mouse is over a button.",
-			function() return db.btnHover end, function(v) db.btnHover = v and true or false restyle() end)
+			Bool("btnHover", restyle))
 		Swatch(sec, 140, -82, function() return db.btnHoverColor or Skin.T.accent end,
 			function(sw) PickColor("btnHoverColor", "Hover colour", false, Skin.T.accent, sw) end, "Colour on hover. Click to pick.")
 		sec:Check(R, -60, "Dark well", "A dark square behind each icon.",
-			function() return db.btnWell end, function(v) db.btnWell = v and true or false restyle() end)
+			Bool("btnWell", restyle))
 		sec:Check(R, -84, "Cooldown numbers", "The seconds left on the cooldown swipe.",
-			function() return db.cdNumbers end, function(v) db.cdNumbers = v and true or false restyle() end)
+			Bool("cdNumbers", restyle))
 		local resetBtn = sec:Button("Reset button look", 160, function()
-			db.btnShape, db.btnEdge, db.btnWell, db.btnHover, db.cdNumbers, db.gap = "square", true, true, true, true, 4
+			for _, k in ipairs(BUTTON_LOOK) do db[k] = DEFAULTS[k] end
 			db.btnEdgeColor, db.btnHoverColor = nil, nil
 			restyle() Layout()
 			w:Refresh()
@@ -884,11 +886,11 @@ local function BuildSettings()
 	-- the dock behind the buttons
 	sec = w:Section("look", "Dock", 124, "droplet")
 	sec:Check(L, -8, "Frame", "A thin frame around the dock.",
-		function() return db.border end, function(v) db.border = v and true or false ApplyLook() end)
+		Bool("border", ApplyLook))
 	Swatch(sec, 140, -6, function() return db.borderColor end,
 		function(sw) PickColor("borderColor", "Frame colour", false, nil, sw) end, "Colour of the frame. Click to pick.")
 	sec:Check(L, -32, "Background", "A dark background behind the dock.",
-		function() return db.background end, function(v) db.background = v and true or false ApplyLook() end)
+		Bool("background", ApplyLook))
 	Swatch(sec, 140, -30, function() return db.bgColor end,
 		function(sw) PickColor("bgColor", "Background colour", true, nil, sw) end, "Colour and opacity of the background. Click to pick.")
 	sec:Slider(R, -8, "Opacity", 0, 100, 5, function() return db.alpha end,
@@ -1018,11 +1020,9 @@ events:SetScript("OnEvent", function(self, event, arg1)
 		if dropPending then FinishDrag() end
 		if pendingLayout then Layout() end
 		if next(queue) then RunQueue() end
-	elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+	elseif WAIT_EVENTS[event] ~= nil then
 		if next(queue) then RunQueue() else SetQueueDeferEvents(false) end
 	else
 		UpdateAll()
 	end
 end)
-
-ns.ToggleSettings = ToggleSettings
