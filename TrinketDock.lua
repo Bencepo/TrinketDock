@@ -938,10 +938,11 @@ local function RegisterSettings()
 	local category, layout = Settings.RegisterVerticalLayoutCategory("TrinketDock")
 	if layout and CreateSettingsButtonInitializer then
 		layout:AddInitializer(CreateSettingsButtonInitializer("TrinketDock has its own settings window", "Open", function()
-			if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+			-- the game's options stay open under it: HideUIPanel from addon code taints the game's
+			-- panels (as closing the auction house did, BencepoUI minor 14)
 			if not db then return end
 			EnsureSettings():Show()
-		end, "The window can be dragged anywhere and stays open while you play.", true))
+		end, "Opens the TrinketDock settings. The window can be dragged anywhere and stays open while you play.", true))
 	end
 	Settings.RegisterAddOnCategory(category)
 end
