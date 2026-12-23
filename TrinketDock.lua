@@ -594,7 +594,7 @@ local function HookEditMode()
 	local UI = LibStub("BencepoUI-1.0")
 	UI:EditMode(dock, {
 		addon = "TrinketDock",
-		theme = UI:ApplyStyle({ accent = { 0.31, 0.76, 0.97, 1 } }, db.style),
+		theme = UI:ApplyStyle({ accent = { 0.31, 0.76, 0.97, 1 } }, db.style, UI:Look(db)),
 		onEnter = function()
 			editMode = true
 			HideFlyout()
