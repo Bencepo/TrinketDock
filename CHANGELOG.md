@@ -2,40 +2,51 @@
 
 ## Unreleased
 
-- Fix: if combat starts while you Shift-drag the dock, the drag is now ended and the new place saved (and snapped) when combat is over. Before, the drag was never ended and the place was lost at the next login.
-- Swapping while dead: a click in the flyout now queues the trinket and swaps it once you are alive again (before, the click did nothing). The flyout tooltip says so. The queued line on a dock button reads "Queued:" instead of "Queued after combat:", since a swap also waits for a cast.
-- Cooldown swipes: no Lua error if the game hides a trinket's cooldown from addons (secret values); the swipe then shows the game's values as they are.
-- Code: unused game globals removed from the lint settings; no visible change.
-- Fix: Options > AddOns > TrinketDock > Open no longer closes the game's options (that tainted them). The TrinketDock window opens on top of them.
-- The logo in the game (header of the windows) is round now, without the dark square corners, so it fits every background colour.
-- Shared settings window (BencepoUI 20): simpler and faster code, no visible change.
-- Shared settings window (BencepoUI 21): the colour boxes of the window look (background and accent colour) open a small colour picker in the addon's look, with 16 presets and a hex field, instead of the game's. The prompt to reload after a style or accent change is a small window in the same look.
-- Frame line, hover, frame and background colours (settings window): the toolkit's own colour picker in the look of the settings window instead of the game's, opening below the colour box; the background colour has its opacity slider in it, and Cancel puts the old colour back. Shared settings window (BencepoUI 22): a background colour of your own under Appearance > window look now also colours the panels, darker than the frame, and the picker offers a light silver grey instead of the TrinketDock blue.
-- Settings window (BencepoUI 23): Appearance > window look no longer offers a background colour. The settings window is the addon's only window and keeps the style's own colours completely, frame lines included; a background colour saved before is dropped when the settings window opens. Accent colour and Reset look stay.
-- Settings window (BencepoUI 24): the round buttons at the top (Report a bug, Ko-fi, More from Bencepo, Close) have no discs any more.
-- Shared toolkit updated to BencepoUI 25 (the header gradient in the other Bencepo addons' windows); no visible change here.
-- Shared toolkit updated to BencepoUI 26 (the auction house close button of VendorFloor and TransmogSweep without its ring); no visible change here.
+TrinketDock 2.0: a new look for the buttons, the flyout and the settings window, a Button look section, a dock frame that follows the button shape, Edit Mode with snapping, a window look of your own, and fixes for taint, swaps while dead and drags into combat.
+
+### New
+
+- New section Button look: shape (square, rounded, round), spacing, frame line and its colour, hover colour, dark well, cooldown numbers, reset. The section Look is now Dock; its colour swatches no longer cover the Opacity slider.
+- Dock: new slider Padding (0 to 16 px), how far frame and background reach around the buttons.
 - Edit Mode (BencepoUI 27): the dock's mover is now the shared one of the Bencepo addons (same look, snapping and Scale panel as before, now also snapping to Edit Mode's grid when it is shown).
 - Dock moved with Shift-drag: with Edit Mode's Snap on (Esc > Edit Mode), it now also snaps when you drag it outside Edit Mode: to the grid when it is switched on, the screen's edges and centre lines, and other frames.
-- Shared toolkit updated to BencepoUI 28 (auction house helpers for VendorFloor and TransmogSweep: centred tab text, the auction house window movable by its header); no visible change here.
-- Shared toolkit updated to BencepoUI 29 (choices as dropdown rows in the Edit Mode panel, for SwingCast's strip presets later); no visible change here.
-- Shared toolkit updated to BencepoUI 30 (a confirm dialog in the popup look, for ProfCD's questions later; Edit Mode panels can be redrawn by the addon); no visible change here.
-- Edit Mode panel (Scale): it now uses your own accent colour from the window look, like the settings window.
 - Appearance > window look: background colour (applies at once) and an accent colour of your own (applies after a reload), with Reset look.
 - Short command /td opens the addon (next to the long one).
-- Fix: the settings toolkit no longer taints the game's popups and Escape menu (blocked actions such as stopping a cast or opening the spellbook).
-- Dock: new slider Padding (0 to 16 px), how far frame and background reach around the buttons.
-- Settings: the options of a section are centred from top to bottom; with one column also from left to right.
-- Frame and background of the dock follow the button shape: rounded corners for Rounded, a pill for Round.
-- Settings: switch labels and slider bars always stay inside their section (smaller font or a second line where needed).
-- New section Button look: shape (square, rounded, round), spacing, frame line and its colour, hover colour, dark well, cooldown numbers, reset. The section Look is now Dock; its colour swatches no longer cover the Opacity slider.
-- Section titles are centred; dropdowns stay inside the window (a long choice uses a smaller font) and show a chevron.
+- /tdock menu (or /tdock alone) opens the window.
+
+### Look
+
 - The buttons and the flyout in the new look: trimmed icons in a thin frame on a dark background, the accent colour on hover, the flyout on a dark panel. Default frame and background colours follow the logo (Reset colours applies them). Appearance > Style "Blizzard (game look)" keeps the old buttons.
-- No text in the windows is cut off any more: buttons, tiles and dropdowns grow or wrap to fit their text.
+- Frame and background of the dock follow the button shape: rounded corners for Rounded, a pill for Round.
 - New look of the settings window: the logo large at the top with the name in Cinzel, Report a bug, Ko-fi and the website as round buttons, the main actions as tiles with icons, sections with icons and switches instead of tick boxes.
 - The settings window keeps the short how-to and Reset position on top; the settings below are in sections that open and close with a click on their heading (Buttons, Flyout, Look, General, Appearance), all closed at first. The window is only as tall as the open sections.
 - Colours of the Bencepo logo family (warm black, TrinketDock blue). Appearance > Style: Logo, Slate (the old blue grey) or Graphite; applies after a reload.
-- /tdock menu (or /tdock alone) opens the window.
+- The logo in the game (header of the windows) is round now, without the dark square corners, so it fits every background colour.
+- Frame line, hover, frame and background colours (settings window): the toolkit's own colour picker in the look of the settings window instead of the game's, opening below the colour box; the background colour has its opacity slider in it, and Cancel puts the old colour back. Shared settings window (BencepoUI 22): a background colour of your own under Appearance > window look now also colours the panels, darker than the frame, and the picker offers a light silver grey instead of the TrinketDock blue.
+- Shared settings window (BencepoUI 21): the colour boxes of the window look (background and accent colour) open a small colour picker in the addon's look, with 16 presets and a hex field, instead of the game's. The prompt to reload after a style or accent change is a small window in the same look.
+- Settings window (BencepoUI 23): Appearance > window look no longer offers a background colour. The settings window is the addon's only window and keeps the style's own colours completely, frame lines included; a background colour saved before is dropped when the settings window opens. Accent colour and Reset look stay.
+- Settings window (BencepoUI 24): the round buttons at the top (Report a bug, Ko-fi, More from Bencepo, Close) have no discs any more.
+- Edit Mode panel (Scale): it now uses your own accent colour from the window look, like the settings window.
+- Section titles are centred; dropdowns stay inside the window (a long choice uses a smaller font) and show a chevron.
+- Settings: the options of a section are centred from top to bottom; with one column also from left to right.
+- Settings: switch labels and slider bars always stay inside their section (smaller font or a second line where needed).
+- No text in the windows is cut off any more: buttons, tiles and dropdowns grow or wrap to fit their text.
+- Shared settings window (BencepoUI 20): simpler and faster code, no visible change.
+- Shared toolkit updated to BencepoUI 25 (the header gradient in the other Bencepo addons' windows); no visible change here.
+- Shared toolkit updated to BencepoUI 26 (the auction house close button of VendorFloor and TransmogSweep without its ring); no visible change here.
+- Shared toolkit updated to BencepoUI 28 (auction house helpers for VendorFloor and TransmogSweep: centred tab text, the auction house window movable by its header); no visible change here.
+- Shared toolkit updated to BencepoUI 29 (choices as dropdown rows in the Edit Mode panel, for SwingCast's strip presets later); no visible change here.
+- Shared toolkit updated to BencepoUI 30 (a confirm dialog in the popup look, for ProfCD's questions later; Edit Mode panels can be redrawn by the addon); no visible change here.
+- Code: unused game globals removed from the lint settings; no visible change.
+- Code tidied up for 2.0 (shorter, same behaviour); no visible change.
+
+### Fixes
+
+- Fix: Options > AddOns > TrinketDock > Open no longer closes the game's options (that tainted them). The TrinketDock window opens on top of them.
+- Fix: the settings toolkit no longer taints the game's popups and Escape menu (blocked actions such as stopping a cast or opening the spellbook).
+- Fix: if combat starts while you Shift-drag the dock, the drag is now ended and the new place saved (and snapped) when combat is over. Before, the drag was never ended and the place was lost at the next login.
+- Swapping while dead: a click in the flyout now queues the trinket and swaps it once you are alive again (before, the click did nothing). The flyout tooltip says so. The queued line on a dock button reads "Queued:" instead of "Queued after combat:", since a swap also waits for a cast.
+- Cooldown swipes: no Lua error if the game hides a trinket's cooldown from addons (secret values); the swipe then shows the game's values as they are.
 
 ## 1.5.0
 
