@@ -9,6 +9,7 @@
 - Settings window (BencepoUI 23): Appearance > window look no longer offers a background colour. The settings window is the addon's only window and keeps the style's own colours completely, frame lines included; a background colour saved before is dropped when the settings window opens. Accent colour and Reset look stay.
 - Settings window (BencepoUI 24): the round buttons at the top (Report a bug, Ko-fi, More from Bencepo, Close) have no discs any more.
 - Shared toolkit updated to BencepoUI 25 (the header gradient in the other Bencepo addons' windows); no visible change here.
+- Shared toolkit updated to BencepoUI 26 (the auction house close button of VendorFloor and TransmogSweep without its ring); no visible change here.
 - Appearance > window look: background colour (applies at once) and an accent colour of your own (applies after a reload), with Reset look.
 - Short command /td opens the addon (next to the long one).
 - Fix: the settings toolkit no longer taints the game's popups and Escape menu (blocked actions such as stopping a cast or opening the spellbook).
