@@ -881,7 +881,7 @@ local function BuildSettings()
 	settingsWin = UI:CreateWindow({ solid = true,
 		name = "TrinketDockSettingsFrame", title = "TrinketDock", addon = "TrinketDock", subtitle = VERSION,
 		width = 400, height = 400, theme = THEME, accent = THEME.accent,
-		db = db, posKey = "settingsPoint", bugUrl = BUG_URL,
+		db = db, posKey = "settingsPoint", bugUrl = BUG_URL, compact = 52,
 	})
 	local w = settingsWin
 	local L, R = 16, 210
@@ -1039,6 +1039,10 @@ local function BuildSettings()
 	end, "Colours of TrinketDock's window, buttons and flyout. Blizzard keeps the game's look for the buttons. Applies after reloading the interface.")
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 170)
 	sec:WindowLook(UI:Look(db), nil, true)
+
+	-- settings strings (BencepoUI 33)
+	sec = w:Section("share", "Share settings", 40, "users")
+	sec:ShareSettings(L, -8)
 end
 
 local function EnsureSettings()
@@ -1092,6 +1096,7 @@ SLASH_TRINKETDOCK1 = "/tdock"
 SLASH_TRINKETDOCK2 = "/trinketdock"
 SLASH_TRINKETDOCK3 = "/td"
 SlashCmdList.TRINKETDOCK = function(msg)
+	LibStub("BencepoUI-1.0"):Trail(ADDON, "/tdock " .. tostring(msg or ""))
 	if (msg or ""):lower():match("^%s*debug") then
 		ns.debug = not ns.debug
 		print(PREFIX .. "click debug " .. (ns.debug and "on" or "off") .. ".")
@@ -1125,6 +1130,20 @@ events:SetScript("OnEvent", function(self, event, arg1)
 		RegisterMinimap()
 		pcall(RegisterSettings)
 		pcall(HookEditMode)
+		-- Report a bug, What's new and settings strings (BencepoUI 33)
+		pcall(function()
+			local UI = LibStub("BencepoUI-1.0")
+			UI:Register(ADDON, { sv = db, theme = Theme, bugUrl = BUG_URL, site = "https://bencepo.github.io/trinketdock/",
+				whatsNew = ns.WhatsNew, share = { version = 1, db = function() return db end, defaults = DEFAULTS,
+					keys = function()
+						local list = { "look", "style" }
+						for k in pairs(DEFAULTS) do
+							if not k:lower():find("pos") and not k:lower():find("point") and k ~= "minimap" then list[#list + 1] = k end
+						end
+						table.sort(list)
+						return list
+					end } })
+		end)
 		self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 		self:RegisterEvent("BAG_UPDATE_COOLDOWN")
 		self:RegisterEvent("PLAYER_ENTERING_WORLD")
