@@ -6,6 +6,7 @@ TrinketDock 2.0: a new look for the buttons, the flyout and the settings window,
 
 ### New
 
+- Swap rules (settings, section Swap rules): a trinket of your choice per slot while mounted (Carrot on a Stick is preselected when it is in your bags) or while rested in a city or an inn; the one worn before goes back when it ends. Mounted comes first. Swaps happen out of combat only (in combat, while casting or dead they wait), and a trinket you put on yourself meanwhile stays on.
 - New section Button look: shape (square, rounded, round), spacing, frame line and its colour, hover colour, dark well, cooldown numbers, reset. The section Look is now Dock; its colour swatches no longer cover the Opacity slider.
 - Dock: new slider Padding (0 to 16 px), how far frame and background reach around the buttons.
 - Edit Mode (BencepoUI 27): the dock's mover is now the shared one of the Bencepo addons (same look, snapping and Scale panel as before, now also snapping to Edit Mode's grid when it is shown).

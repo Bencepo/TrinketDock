@@ -840,6 +840,28 @@ end
 local BUTTON_LOOK = { "btnShape", "btnEdge", "btnWell", "btnHover", "cdNumbers", "gap" } -- Reset button look
 local FLYOUT_DIRS = { { "UP", "Upwards" }, { "DOWN", "Downwards" } }
 local FLYOUT_COLS = { { 1, "1 (over the button)" }, { 2, "2" }, { 3, "3" }, { 4, "4" } }
+local CARROT = 11122 -- Carrot on a Stick: preselected for the mount rule when it is in the bags
+
+-- Choices for a swap rule's trinket: None, the chosen one (even in the bank), the trinkets on
+-- you and in your bags. Read only while the settings window refreshes or a list opens.
+local function RuleChoices(chosen)
+	local list, seen = { { 0, "None" } }, {}
+	local function add(id)
+		if not id or seen[id] then return end
+		seen[id] = true
+		list[#list + 1] = { id, C_Item.GetItemNameByID(id) or ("Item " .. id) }
+	end
+	add(chosen)
+	for _, slot in ipairs(SLOTS) do add(GetInventoryItemID("player", slot)) end
+	local getID, getInfo = C_Container.GetContainerItemID, C_Item.GetItemInfoInstant
+	for bag = 0, 4 do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+			local id = getID(bag, slot)
+			if id and select(4, getInfo(id)) == "INVTYPE_TRINKET" then add(id) end
+		end
+	end
+	return list
+end
 
 -- get and set of a switch for db[key]; after() runs once it changed.
 local function Bool(key, after)
@@ -897,6 +919,27 @@ local function BuildSettings()
 	sec:Dropdown(R, -6, "Columns", 170, FLYOUT_COLS,
 		function() return db.columns end, function(v) db.columns = v HideFlyout() end,
 		"Trinkets per row in the flyout. With 2 or more, the flyout opens centred over both buttons, so it stays low.")
+
+	-- Swap rules: per rule a switch and a trinket per slot; a change applies at once
+	sec = w:Section("rules", "Swap rules", 200, "refresh")
+	local function RuleRow(key, y, label, tip)
+		local cfg = db.rules[key]
+		local function apply() RegisterRuleEvents() ApplyRules() end
+		sec:Check(L, y, label, tip, function() return cfg.on end, function(v)
+			cfg.on = v and true or false
+			if cfg.on and key == "mount" and not (cfg[13] or cfg[14]) and FindInBags(nil, CARROT) then cfg[13] = CARROT end
+			apply()
+		end)
+		for i, slot in ipairs(SLOTS) do
+			sec:Dropdown(i == 1 and L or R, y - 26, i == 1 and "Top slot" or "Bottom slot", 170,
+				function() return RuleChoices(cfg[slot]) end, function() return cfg[slot] or 0 end,
+				function(v) cfg[slot] = v ~= 0 and v or nil apply() end,
+				"The trinket for this slot while the rule holds. None leaves the slot alone.", "None")
+		end
+	end
+	RuleRow("mount", -8, "While mounted", "Puts the chosen trinkets on when you mount and the ones worn before back when you dismount. Comes first when you are mounted and rested.")
+	RuleRow("rest", -84, "While rested", "Puts the chosen trinkets on in a city or an inn and the ones worn before back when you leave.")
+	sec:Text(L, -160, "Swaps happen out of combat only; in combat, while casting or dead they wait. A trinket you put on yourself meanwhile stays on.", 360)
 
 	-- A colour swatch: a small square of its own (a BencepoUI button grows to its label).
 	local function Swatch(parent, x, y, get, pick, tip)
