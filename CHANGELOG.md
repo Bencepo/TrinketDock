@@ -42,6 +42,7 @@ TrinketDock 2.0: a new look for the buttons, the flyout and the settings window,
 
 ### Fixes
 
+- Fix: the Key bindings tile no longer opens the game's options (opening them from the addon could taint the game's panels, for example the character frame). It now says in chat where to set the keys: Esc > Options > Keybindings, section AddOns > TrinketDock.
 - Fix: Options > AddOns > TrinketDock > Open no longer closes the game's options (that tainted them). The TrinketDock window opens on top of them.
 - Fix: the settings toolkit no longer taints the game's popups and Escape menu (blocked actions such as stopping a cast or opening the spellbook).
 - Fix: if combat starts while you Shift-drag the dock, the drag is now ended and the new place saved (and snapped) when combat is over. Before, the drag was never ended and the place was lost at the next login.
