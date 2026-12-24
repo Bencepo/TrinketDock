@@ -794,11 +794,10 @@ local function BuildSettings()
 			db.point = nil
 			Layout()
 		end, "Moves the dock back to the middle of the screen. The game's Edit Mode moves it too, with snapping." },
+		-- only tells where: opening the game's options from addon code taints them (#27)
 		{ "key", "Key bindings", function()
-			if not InCombatLockdown() and Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
-				Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
-			end
-		end, "Opens the game's key bindings. TrinketDock's are under AddOns." },
+			print(PREFIX .. "Key bindings: Esc > Options > Keybindings, section AddOns > TrinketDock (\"Use top trinket\", \"Use bottom trinket\").")
+		end, "Shows where to set them in the game's options: Keybindings, section AddOns > TrinketDock." },
 	}, 50)
 	top:Text(2, -60, "Click a button to use the trinket. Hover it for the flyout: left-click equips to the top slot, right-click to the bottom slot. In combat or while casting, the swap is queued and done right after.", 372)
 

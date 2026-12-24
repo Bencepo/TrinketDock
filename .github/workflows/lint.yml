@@ -39,6 +39,14 @@ jobs:
           if [ $code -ge 2 ]; then exit $code; fi
           exit 0
 
+  # Taint guard (#27): no game popups, UI panels or options touched from addon code.
+  taint-guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run tools/taint_guard.py
+        run: python3 tools/taint_guard.py .
+
   # The audit WoW addon sites run: LuaLS with Ketho's WoW API annotations (vscode-wow-api).
   # Settings and the Classic-only globals the annotations do not know come from .luarc.json.
   # Any diagnostic fails the job.
