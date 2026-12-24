@@ -9,7 +9,7 @@ ns.WhatsNew = {
 	{ 1, "When this addon causes a Lua error, a small message says so once per error and session (never in combat); a click opens the report." },
 	{ 1, "What's new: after an update, once per version, a window lists the changes of that version. Switch \"Show after an update\" in it; the round sparkle button in the settings header opens it any time." },
 	{ 1, "Share settings: Export gives your settings as one line of text, Import takes such a line and shows each change (\"setting: now -> new\") before anything is applied. Window positions, histories and records are not part of it." },
-	{ 1, "Shared toolkit updated to BencepoUI 33." },
+	{ 1, "Shared toolkit updated to BencepoUI 34." },
 	{ 1, "Swap rules (settings, section Swap rules): a trinket of your choice per slot while mounted (Carrot on a Stick is preselected when it is in your bags) or while rested in a city or an inn; the one worn before goes back when it ends. Mounted comes first. Swaps happen out of combat only (in combat, while casting or dead they wait), and a trinket you put on yourself meanwhile stays on." },
 	{ 1, "New section Button look: shape (square, rounded, round), spacing, frame line and its colour, hover colour, dark well, cooldown numbers, reset. The section Look is now Dock; its colour swatches no longer cover the Opacity slider." },
 	{ 1, "Dock: new slider Padding (0 to 16 px), how far frame and background reach around the buttons." },
@@ -50,4 +50,4 @@ ns.WhatsNew = {
 	{ 1, "Swapping while dead: a click in the flyout now queues the trinket and swaps it once you are alive again (before, the click did nothing). The flyout tooltip says so. The queued line on a dock button reads \"Queued:\" instead of \"Queued after combat:\", since a swap also waits for a cast." },
 	{ 1, "Cooldown swipes: no Lua error if the game hides a trinket's cooldown from addons (secret values); the swipe then shows the game's values as they are." },
 }
-ns.WhatsNewSum = "3128fc8a"
+ns.WhatsNewSum = "4b3afc8b"
