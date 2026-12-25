@@ -4,13 +4,14 @@ local _, ns = ...
 ns.WhatsNew = {
 	{ "p", "TrinketDock 2.0: a new look for the buttons, the flyout and the settings window, a Button look section, a dock frame that follows the button shape, Edit Mode with snapping, a window look of your own, and fixes for taint, swaps while dead and drags into combat." },
 	{ "h", "New" },
-	{ 1, "Settings window with a compact header (logo next to the name, Report a bug and What's new as round buttons); the sections still open and close and remember it. New section \"Share settings\" (BencepoUI 33)." },
+	{ 1, "Settings reorganised: tabs instead of eight closed sections. Dock (Buttons, Flyout), Swap rules, and Look with three pages: Buttons (Scale, Spacing and Padding together, then the button look), Dock frame and Window (style, window look, Minimap button)." },
+	{ 1, "Settings window with a centred header (logo next to the name, Report a bug, What's new and Website as round buttons) and tabs; settings strings: Export and Import at the bottom (BencepoUI 33)." },
 	{ 1, "Report a bug (round bug button in the settings header): a window with the link for a new issue and a report to copy: version, game client, language, the errors this addon caught (with how often) and its last steps. \"Clear errors\" empties the list." },
 	{ 1, "When this addon causes a Lua error, a small message says so once per error and session (never in combat); a click opens the report." },
 	{ 1, "What's new: after an update, once per version, a window lists the changes of that version. Switch \"Show after an update\" in it; the round sparkle button in the settings header opens it any time." },
 	{ 1, "Share settings: Export gives your settings as one line of text, Import takes such a line and shows each change (\"setting: now -> new\") before anything is applied. Window positions, histories and records are not part of it." },
 	{ 1, "Shared toolkit updated to BencepoUI 35: the round buttons in the settings header (What's new, Report a bug, Website) keep at least 14 px from the logo; with a long name they move closer to the edge and get a little smaller instead of touching it, the close button takes the same size." },
-	{ 1, "Swap rules (settings, section Swap rules): a trinket of your choice per slot while mounted (Carrot on a Stick is preselected when it is in your bags) or while rested in a city or an inn; the one worn before goes back when it ends. Mounted comes first. Swaps happen out of combat only (in combat, while casting or dead they wait), and a trinket you put on yourself meanwhile stays on." },
+	{ 1, "Swap rules (settings, tab Swap rules): a trinket of your choice per slot while mounted (Carrot on a Stick is preselected when it is in your bags) or while rested in a city or an inn; the one worn before goes back when it ends. Mounted comes first. Swaps happen out of combat only (in combat, while casting or dead they wait), and a trinket you put on yourself meanwhile stays on." },
 	{ 1, "New section Button look: shape (square, rounded, round), spacing, frame line and its colour, hover colour, dark well, cooldown numbers, reset. The section Look is now Dock; its colour swatches no longer cover the Opacity slider." },
 	{ 1, "Dock: new slider Padding (0 to 16 px), how far frame and background reach around the buttons." },
 	{ 1, "Edit Mode (BencepoUI 27): the dock's mover is now the shared one of the Bencepo addons (same look, snapping and Scale panel as before, now also snapping to Edit Mode's grid when it is shown)." },
@@ -50,4 +51,4 @@ ns.WhatsNew = {
 	{ 1, "Swapping while dead: a click in the flyout now queues the trinket and swaps it once you are alive again (before, the click did nothing). The flyout tooltip says so. The queued line on a dock button reads \"Queued:\" instead of \"Queued after combat:\", since a swap also waits for a cast." },
 	{ 1, "Cooldown swipes: no Lua error if the game hides a trinket's cooldown from addons (secret values); the swipe then shows the game's values as they are." },
 }
-ns.WhatsNewSum = "b16f5335"
+ns.WhatsNewSum = "011ea763"

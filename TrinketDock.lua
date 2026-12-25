@@ -881,10 +881,19 @@ local function BuildSettings()
 	settingsWin = UI:CreateWindow({ solid = true,
 		name = "TrinketDockSettingsFrame", title = "TrinketDock", addon = "TrinketDock", subtitle = VERSION,
 		width = 400, height = 400, theme = THEME, accent = THEME.accent,
-		db = db, posKey = "settingsPoint", bugUrl = BUG_URL, compact = 52,
+		db = db, posKey = "settingsPoint", bugUrl = BUG_URL,
+		tabs = true, site = "https://bencepo.github.io/trinketdock/",
 	})
 	local w = settingsWin
 	local L, R = 16, 210
+	-- tabs instead of eight closed sections (menu audit, Dec 25): Dock, Swap rules, Look (pages
+	-- Buttons, Dock frame, Window)
+	for _, t in ipairs({ { "dock", "Dock", "layers" }, { "rules", "Swap rules", "refresh" }, { "look", "Look", "palette" } }) do
+		w:Tab(t[1], t[2], t[3])
+	end
+	local lookPages = w:Tab("look"):SubTabs({ { "buttons", "Buttons", "target" }, { "frame", "Dock frame", "droplet" },
+		{ "window", "Window", "palette" } })
+	w:Tab("dock")
 
 	-- always visible: how it works
 	local top = w:Banner(112)
@@ -900,8 +909,7 @@ local function BuildSettings()
 	}, 50)
 	top:Text(2, -60, "Click a button to use the trinket. Hover it for the flyout: left-click equips to the top slot, right-click to the bottom slot. In combat or while casting, the swap is queued and done right after.", 372)
 
-	-- collapsible sections, all closed at first
-	local sec = w:Section("buttons", "Buttons", 98, "layers")
+	local sec = w:Section("buttons", "Buttons", 56, "layers")
 	sec:Check(L, -8, "Show the buttons", "Hides or shows both trinket buttons.",
 		function() return not db.hidden end, function(v) db.hidden = not v Layout() end)
 	sec:Check(L, -32, "Lock position", "When unlocked, Shift-drag a button to move the dock. The game's Edit Mode always moves it.",
@@ -910,7 +918,6 @@ local function BuildSettings()
 		Bool("vertical", Layout))
 	sec:Check(R, -32, "Tooltips", "Item tooltips on the buttons and in the flyout.",
 		Bool("tooltips"))
-	sec:Slider(L, -62, "Scale", 0.5, 2, 0.05, GetScale, SetScale, "Size of the buttons and the flyout.", 160, ScaleText)
 
 	sec = w:Section("flyout", "Flyout", 56, "list")
 	sec:Dropdown(L, -6, "Opens", 170, FLYOUT_DIRS,
@@ -921,6 +928,7 @@ local function BuildSettings()
 		"Trinkets per row in the flyout. With 2 or more, the flyout opens centred over both buttons, so it stays low.")
 
 	-- Swap rules: per rule a switch and a trinket per slot; a change applies at once
+	w:Tab("rules")
 	sec = w:Section("rules", "Swap rules", 200, "refresh")
 	local function RuleRow(key, y, label, tip)
 		local cfg = db.rules[key]
@@ -968,17 +976,24 @@ local function BuildSettings()
 		end)
 	end
 
+	-- Look > Buttons: every size and distance together (menu audit), then the buttons' look
+	sec = lookPages.buttons:Section("size", "Size and spacing", 88, "sliders")
+	sec:Slider(L, -8, "Scale", 0.5, 2, 0.05, GetScale, SetScale, "Size of the buttons and the flyout.", 160, ScaleText)
+	sec:Slider(R, -8, "Spacing", 0, 16, 1, function() return db.gap end,
+		function(v) db.gap = v Layout() HideFlyout() end, "Space between the buttons and in the flyout.", 110,
+		function(v) return v .. " px" end)
+	sec:Slider(L, -48, "Padding", 0, 16, 1, function() return db.pad end,
+		function(v) db.pad = v ApplyLook() end, "How far frame and background reach around the buttons.", 110,
+		function(v) return v .. " px" end)
+
 	-- the trinket buttons themselves (logo style; Blizzard keeps the game's buttons)
 	local skinned = Skin.T ~= nil
-	sec = w:Section("buttonlook", "Button look", skinned and 164 or 34, "target")
+	sec = lookPages.buttons:Section("buttonlook", "Button look", skinned and 164 or 34, "target")
 	if skinned then
 		local function restyle() Skin.restyle() ApplyLook() HideFlyout() end
 		sec:Dropdown(L, -6, "Shape", 170, { { "square", "Square" }, { "rounded", "Rounded" }, { "round", "Round" } },
 			function() return db.btnShape end, function(v) db.btnShape = v restyle() end,
 			"Shape of the trinket buttons and the flyout buttons.")
-		sec:Slider(R, -8, "Spacing", 0, 16, 1, function() return db.gap end,
-			function(v) db.gap = v Layout() HideFlyout() end, "Space between the buttons and in the flyout.", 110,
-			function(v) return v .. " px" end)
 		sec:Check(L, -60, "Frame line", "A thin line around each button.",
 			Bool("btnEdge", restyle))
 		Swatch(sec, 140, -58, function() return db.btnEdgeColor or Skin.T.line end,
@@ -987,9 +1002,9 @@ local function BuildSettings()
 			Bool("btnHover", restyle))
 		Swatch(sec, 140, -82, function() return db.btnHoverColor or Skin.T.accent end,
 			function(sw) PickColor("btnHoverColor", "Hover colour", false, Skin.T.accent, sw) end, "Colour on hover. Click to pick.")
-		sec:Check(R, -60, "Dark well", "A dark square behind each icon.",
+		sec:Check(R, -14, "Dark well", "A dark square behind each icon.",
 			Bool("btnWell", restyle))
-		sec:Check(R, -84, "Cooldown numbers", "The seconds left on the cooldown swipe.",
+		sec:Check(R, -38, "Cooldown numbers", "The seconds left on the cooldown swipe.",
 			Bool("cdNumbers", restyle))
 		local resetBtn = sec:Button("Reset button look", 160, function()
 			for _, k in ipairs(BUTTON_LOOK) do db[k] = DEFAULTS[k] end
@@ -999,11 +1014,11 @@ local function BuildSettings()
 		end, "Back to the default button look.")
 		resetBtn:SetPoint("TOPLEFT", L, -116)
 	else
-		sec:Text(L, -10, "The style Blizzard (game look) keeps the game's buttons. Pick another style under Appearance.", 360)
+		sec:Text(L, -10, "The style Blizzard (game look) keeps the game's buttons. Pick another style under Look > Window.", 360)
 	end
 
 	-- the dock behind the buttons
-	sec = w:Section("look", "Dock", 124, "droplet")
+	sec = lookPages.frame:Section("look", "Dock", 98, "droplet")
 	sec:Check(L, -8, "Frame", "A thin frame around the dock.",
 		Bool("border", ApplyLook))
 	Swatch(sec, 140, -6, function() return db.borderColor end,
@@ -1015,9 +1030,6 @@ local function BuildSettings()
 	sec:Slider(R, -8, "Opacity", 0, 100, 5, function() return db.alpha end,
 		function(v) db.alpha = v ApplyLook() end, "Opacity of the whole dock. Hovering a button shows it at full opacity. At 0% it is invisible but still clickable, and keybindings keep working.", 110,
 		function(v) return format("%d%%", v) end)
-	sec:Slider(R, -50, "Padding", 0, 16, 1, function() return db.pad end,
-		function(v) db.pad = v ApplyLook() end, "How far frame and background reach around the buttons.", 110,
-		function(v) return v .. " px" end)
 	local resetLook = sec:Button("Reset colours", 160, function()
 		db.borderColor = CopyTable(DEFAULTS.borderColor)
 		db.bgColor = CopyTable(DEFAULTS.bgColor)
@@ -1026,11 +1038,7 @@ local function BuildSettings()
 	end, "Back to the default frame and background colours.")
 	resetLook:SetPoint("TOPLEFT", L, -70)
 
-	sec = w:Section("general", "General", 32, "gear")
-	sec:Check(L, -8, "Minimap button", "Show the TrinketDock button at the minimap.",
-		function() return not db.minimap.hide end, SetMinimapShown)
-
-	sec = w:Section("style", "Appearance", 70, "palette")
+	sec = lookPages.window:Section("style", "Window", 70, "palette")
 	local function CurrentStyle() return db.style or "logo" end
 	sec:Dropdown(L, -6, "Style", 170, UI:StyleChoices(true), CurrentStyle, function(v)
 		if v == CurrentStyle() then return end
@@ -1039,10 +1047,12 @@ local function BuildSettings()
 	end, "Colours of TrinketDock's window, buttons and flyout. Blizzard keeps the game's look for the buttons. Applies after reloading the interface.")
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 170)
 	sec:WindowLook(UI:Look(db), nil, true)
-
-	-- settings strings (BencepoUI 33)
-	sec = w:Section("share", "Share settings", 40, "users")
-	sec:ShareSettings(L, -8)
+	-- the minimap switch sits here in every Bencepo addon (menu audit, Dec 25)
+	sec = lookPages.window:Section("general", "General", 32, "gear")
+	sec:Check(L, -8, "Minimap button", "Show the TrinketDock button at the minimap.",
+		function() return not db.minimap.hide end, SetMinimapShown)
+	-- settings strings (BencepoUI 33): Export and Import in the footer
+	w:Footer()
 end
 
 local function EnsureSettings()
