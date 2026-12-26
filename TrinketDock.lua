@@ -1156,7 +1156,8 @@ events:SetScript("OnEvent", function(self, event, arg1)
 			UI:Register(ADDON, { sv = db, theme = Theme, bugUrl = BUG_URL, site = "https://bencepo.github.io/trinketdock/",
 				whatsNew = ns.WhatsNew, share = { version = 1, db = function() return db end, defaults = DEFAULTS,
 					keys = function()
-						local list = { "look", "style" }
+						-- the picked colours have no default (nil: the style's)
+						local list = { "look", "style", "btnEdgeColor", "btnHoverColor" }
 						for k in pairs(DEFAULTS) do
 							if not k:lower():find("pos") and not k:lower():find("point") and k ~= "minimap" and k ~= "ruleSwap" then list[#list + 1] = k end
 						end
