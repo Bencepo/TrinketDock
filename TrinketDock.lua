@@ -48,6 +48,7 @@ local DEFAULTS = {
 }
 
 local db
+local ruleSwap -- this character's part of db.ruleSwap: what the swap rules put on
 local dock, flyout, settingsWin, events, LDBIcon
 local buttons, flyButtons = {}, {}
 local queue = {}                -- [13|14] = { link, icon }: swap waiting for the end of combat
@@ -195,7 +196,7 @@ end
 -- back when it ends. Only the events of switched-on rules are registered; the bags are read
 -- only when a swap is due. In combat, dead or casting they wait like the swap queue.
 -- db.rules[key] = { on = bool, [13] = itemID, [14] = itemID }
--- db.ruleSwap[slot] = { rule = key, put = itemID, back = link worn before,
+-- db.ruleSwap["Name - Realm"][slot] = { rule = key, put = itemID, back = link worn before,
 -- manual = true once the player changed the slot by hand: no swap back then }
 ---------------------------------------------------------------------------
 
@@ -226,7 +227,7 @@ local function ApplyRules()
 	rulesPending = false
 	for _, invSlot in ipairs(SLOTS) do
 		local key, itemID = RuleFor(invSlot)
-		local st = db.ruleSwap[invSlot]
+		local st = ruleSwap[invSlot]
 		local cur = GetInventoryItemID("player", invSlot)
 		if key then
 			if st and (st.manual or cur == itemID) then
@@ -234,13 +235,13 @@ local function ApplyRules()
 			elseif cur ~= itemID then
 				local bag, slot = FindInBags(nil, itemID)
 				if bag then
-					db.ruleSwap[invSlot] = { rule = key, put = itemID,
+					ruleSwap[invSlot] = { rule = key, put = itemID,
 						back = st and st.back or GetInventoryItemLink("player", invSlot) }
 					SwapNow(bag, slot, invSlot)
 				end
 			end
 		elseif st then
-			db.ruleSwap[invSlot] = nil
+			ruleSwap[invSlot] = nil
 			if not st.manual and st.back and cur == st.put then
 				local bag, slot = FindInBags(st.back)
 				if bag then SwapNow(bag, slot, invSlot) end
@@ -251,7 +252,7 @@ end
 
 -- A trinket slot changed: anything but the rule's own trinket is the player's choice.
 local function RuleSlotChanged(invSlot)
-	local st = db and db.ruleSwap[invSlot]
+	local st = ruleSwap and ruleSwap[invSlot]
 	if not st or st.manual then return end
 	if GetInventoryItemID("player", invSlot) ~= st.put then st.manual = true end
 end
@@ -1136,6 +1137,15 @@ events:SetScript("OnEvent", function(self, event, arg1)
 		db.up = nil
 		db.showMinimap = nil -- 1.4.0 mirrored db.minimap.hide
 		for _, r in ipairs(RULES) do db.rules[r.key] = db.rules[r.key] or { on = false } end
+		-- Per character (the settings are account-wide): otherwise another character's login
+		-- forgets what goes back. Entries of 2.0.0 (by slot) go to the character logging in.
+		local me = (UnitName("player") or "?") .. " - " .. (GetRealmName() or "?")
+		ruleSwap = db.ruleSwap[me] or {}
+		db.ruleSwap[me] = ruleSwap
+		for _, slot in ipairs(SLOTS) do
+			ruleSwap[slot] = ruleSwap[slot] or db.ruleSwap[slot]
+			db.ruleSwap[slot] = nil
+		end
 		Create()
 		RegisterMinimap()
 		pcall(RegisterSettings)
@@ -1148,7 +1158,7 @@ events:SetScript("OnEvent", function(self, event, arg1)
 					keys = function()
 						local list = { "look", "style" }
 						for k in pairs(DEFAULTS) do
-							if not k:lower():find("pos") and not k:lower():find("point") and k ~= "minimap" then list[#list + 1] = k end
+							if not k:lower():find("pos") and not k:lower():find("point") and k ~= "minimap" and k ~= "ruleSwap" then list[#list + 1] = k end
 						end
 						table.sort(list)
 						return list

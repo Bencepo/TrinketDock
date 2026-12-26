@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: with swap rules, logging in on another character no longer makes the first one keep the rule's trinket instead of getting the one worn before back.
+
 ## 2.0.0
 
 TrinketDock 2.0: swap rules for mounted and rested, a Button look with shapes, a new look for the buttons and the flyout, Edit Mode with snapping, and fixes for taint, swaps while dead and drags into combat.
