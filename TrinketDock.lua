@@ -790,6 +790,8 @@ local function Create()
 		b:SetScript("OnDragStart", function()
 			if db.locked or not IsShiftKeyDown() or InCombatLockdown() then return end
 			dragging = true
+			-- fires just before the lockdown: the last moment to drop the dock (registered only while dragging)
+			events:RegisterEvent("PLAYER_REGEN_DISABLED")
 			HideTip()
 			HideFlyout()
 			dock:StartMoving()
@@ -797,8 +799,8 @@ local function Create()
 		b:SetScript("OnDragStop", function()
 			if not dragging then return end
 			dragging = false
-			-- combat started during the drag: finish it when combat ends (before, the dock kept
-			-- moving until the next drag and its place was not saved)
+			events:UnregisterEvent("PLAYER_REGEN_DISABLED")
+			-- in combat after all: finish the drag when combat ends
 			if InCombatLockdown() then dropPending = true else FinishDrag() end
 		end)
 		b:SetScript("OnEnter", function(self)
@@ -1178,6 +1180,13 @@ events:SetScript("OnEvent", function(self, event, arg1)
 		end
 	elseif event == "BAG_UPDATE_COOLDOWN" then
 		UpdateCooldowns()
+	elseif event == "PLAYER_REGEN_DISABLED" then
+		-- combat starts during a Shift-drag: drop the dock here, it cannot be stopped in combat
+		self:UnregisterEvent(event)
+		if dragging then
+			dragging = false
+			FinishDrag()
+		end
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if dropPending then FinishDrag() end
 		if pendingLayout then Layout() end
