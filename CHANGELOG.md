@@ -5,6 +5,7 @@
 - Fixed: with swap rules, logging in on another character no longer makes the first one keep the rule's trinket instead of getting the one worn before back.
 - Fixed: Export and Import now include your own frame line and hover colours.
 - Fixed: a Shift-drag running when combat starts is dropped right there, instead of the dock following the mouse until combat ends.
+- Settings window: Cancel in the colour picker no longer saves a colour, and imported looks keep working without a reload; the version shows only once.
 
 ## 2.0.0
 
