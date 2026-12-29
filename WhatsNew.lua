@@ -2,9 +2,10 @@
 -- The "What's new" window of BencepoUI shows these lines once after an update.
 local _, ns = ...
 ns.WhatsNew = {
+	{ 1, "German translation: on a German client the addon speaks German." },
 	{ 1, "Fixed: with swap rules, logging in on another character no longer makes the first one keep the rule's trinket instead of getting the one worn before back." },
 	{ 1, "Fixed: Export and Import now include your own frame line and hover colours." },
 	{ 1, "Fixed: a Shift-drag running when combat starts is dropped right there, instead of the dock following the mouse until combat ends." },
 	{ 1, "Settings window: Cancel in the colour picker no longer saves a colour, and imported looks keep working without a reload; the version shows only once." },
 }
-ns.WhatsNewSum = "bd3dbacd"
+ns.WhatsNewSum = "d5c4d1f4"

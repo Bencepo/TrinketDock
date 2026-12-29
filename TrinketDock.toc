@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Title: TrinketDock
 ## Notes: Lightweight trinket menu: two use buttons for your trinkets, hover for a flyout to swap. No scanning in the background.
+## Notes-deDE: Schlankes Schmuckstück-Menü: zwei Buttons zum Benutzen deiner Schmuckstücke, Maus darüber öffnet die Auswahl zum Wechseln. Kein Durchsuchen im Hintergrund.
 ## Author: Bencepo
 ## Version: @project-version@
 ## X-Website: https://bencepo.github.io/trinketdock/
@@ -16,5 +17,7 @@ Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 Libs\BencepoUI\BencepoUI.lua
+Locales.lua
+Locales.deDE.lua
 WhatsNew.lua
 TrinketDock.lua
