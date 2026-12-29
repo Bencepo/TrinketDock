@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
 
 - German translation: on a German client the addon speaks German.
 - Fixed: with swap rules, logging in on another character no longer makes the first one keep the rule's trinket instead of getting the one worn before back.
