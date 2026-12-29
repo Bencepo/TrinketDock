@@ -2,25 +2,9 @@
 -- The "What's new" window of BencepoUI shows these lines once after an update.
 local _, ns = ...
 ns.WhatsNew = {
-	{ "p", "TrinketDock 2.0: swap rules for mounted and rested, a Button look with shapes, a new look for the buttons and the flyout, Edit Mode with snapping, and fixes for taint, swaps while dead and drags into combat." },
-	{ "h", "New" },
-	{ 1, "Swap rules: a trinket of your choice per slot while mounted (Carrot on a Stick is preselected when you have it) or while rested in a city or inn; the one worn before goes back afterwards. Swaps wait for the end of combat, a cast or death, and a trinket you put on yourself meanwhile stays on." },
-	{ 1, "Button look: shape (square, rounded, round), spacing, frame line and its colour, hover colour, dark well and cooldown numbers. The dock frame follows the button shape, with a Padding slider." },
-	{ 1, "Edit Mode: the dock snaps to the grid and to other frames, and a click opens a panel with its scale. Shift-drag snaps too when Snap is on." },
-	{ 1, "Settings in tabs: Dock, Swap rules and Look, with Export and Import at the bottom." },
-	{ 1, "Share settings: Export gives your settings as one line of text; Import shows every change before anything is applied." },
-	{ 1, "What's new: after an update a window lists the changes once; the sparkle button in the settings header opens it any time." },
-	{ 1, "Report a bug: the bug button in the settings header gives the link for a new issue and a report to copy (version, client, the errors the addon caught). When the addon causes a Lua error, a small message says so once (never in combat)." },
-	{ 1, "Accent colour of your own (Look tab)." },
-	{ 1, "Short commands: /td, /tdock menu." },
-	{ "h", "Look" },
-	{ 1, "Buttons and flyout in a new look: trimmed icons in a thin frame on a dark background, the accent colour on hover. Style \"Blizzard (game look)\" keeps the old buttons." },
-	{ 1, "New settings window in TrinketDock blue (styles Logo, Slate, Graphite), with tiles, icons and switches. No text is cut off any more." },
-	{ 1, "Colour picker in the look of the settings window, with an opacity slider for the background." },
-	{ "h", "Fixes" },
-	{ 1, "No more taint: the Key bindings tile tells you where to set the keys instead of opening the game's options, opening TrinketDock from the game's options no longer closes them, and the game's popups and Escape menu stay untouched." },
-	{ 1, "Swapping while dead: a click in the flyout queues the trinket and swaps it once you are alive again." },
-	{ 1, "A Shift-drag that runs into combat now saves the new place when combat ends." },
-	{ 1, "No Lua error when the game hides a trinket's cooldown." },
+	{ 1, "Fixed: with swap rules, logging in on another character no longer makes the first one keep the rule's trinket instead of getting the one worn before back." },
+	{ 1, "Fixed: Export and Import now include your own frame line and hover colours." },
+	{ 1, "Fixed: a Shift-drag running when combat starts is dropped right there, instead of the dock following the mouse until combat ends." },
+	{ 1, "Settings window: Cancel in the colour picker no longer saves a colour, and imported looks keep working without a reload; the version shows only once." },
 }
-ns.WhatsNewSum = "223e425b"
+ns.WhatsNewSum = "bd3dbacd"
