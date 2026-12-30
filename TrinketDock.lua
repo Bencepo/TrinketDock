@@ -44,7 +44,7 @@ local DEFAULTS = {
 	gap = 4,             -- space between the buttons and in the flyout
 	pad = 4,             -- how far frame and background reach around the buttons
 	rules = {},          -- swap rules: [key] = { on, [13] = itemID, [14] = itemID }
-	ruleSwap = {},       -- what a rule put on per slot and what goes back
+	ruleSwap = {},       -- ["Name - Realm"][slot]: what a rule put on and what goes back
 	-- btnEdgeColor, btnHoverColor: { r, g, b } once picked; nil = colours of the style
 }
 
@@ -588,6 +588,14 @@ local function FinishDrag()
 	SavePosition()
 end
 
+-- The one way a Shift-drag ends: let go, or combat starting (PLAYER_REGEN_DISABLED, just before
+-- the lockdown). Already locked down (safety net): the drop waits for the end of combat.
+local function EndDrag()
+	dragging = false
+	events:UnregisterEvent("PLAYER_REGEN_DISABLED")
+	if InCombatLockdown() then dropPending = true else FinishDrag() end
+end
+
 ---------------------------------------------------------------------------
 -- Flyout
 ---------------------------------------------------------------------------
@@ -801,11 +809,7 @@ local function Create()
 			dock:StartMoving()
 		end)
 		b:SetScript("OnDragStop", function()
-			if not dragging then return end
-			dragging = false
-			events:UnregisterEvent("PLAYER_REGEN_DISABLED")
-			-- in combat after all: finish the drag when combat ends
-			if InCombatLockdown() then dropPending = true else FinishDrag() end
+			if dragging then EndDrag() end
 		end)
 		b:SetScript("OnEnter", function(self)
 			if db.tooltips then
@@ -1165,7 +1169,7 @@ events:SetScript("OnEvent", function(self, event, arg1)
 						-- the picked colours have no default (nil: the style's)
 						local list = { "look", "style", "btnEdgeColor", "btnHoverColor" }
 						for k in pairs(DEFAULTS) do
-							if not k:lower():find("pos") and not k:lower():find("point") and k ~= "minimap" and k ~= "ruleSwap" then list[#list + 1] = k end
+							if not k:lower():find("pos") and not k:lower():find("point") and k ~= "ruleSwap" then list[#list + 1] = k end
 						end
 						table.sort(list)
 						return list
@@ -1185,12 +1189,8 @@ events:SetScript("OnEvent", function(self, event, arg1)
 	elseif event == "BAG_UPDATE_COOLDOWN" then
 		UpdateCooldowns()
 	elseif event == "PLAYER_REGEN_DISABLED" then
-		-- combat starts during a Shift-drag: drop the dock here, it cannot be stopped in combat
-		self:UnregisterEvent(event)
-		if dragging then
-			dragging = false
-			FinishDrag()
-		end
+		-- combat starts during a Shift-drag (only registered then): drop the dock before the lockdown
+		EndDrag()
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if dropPending then FinishDrag() end
 		if pendingLayout then Layout() end
