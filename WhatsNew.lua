@@ -3,5 +3,6 @@
 local _, ns = ...
 ns.WhatsNew = {
 	{ 1, "German translation: on a German client the addon speaks German." },
+	{ 1, "New: TrinketDock also runs on Retail (Midnight), Mists of Pandaria Classic, Burning Crusade Classic Anniversary and Classic Era. Nothing changes on Forever." },
 }
-ns.WhatsNewSum = "25d5173c"
+ns.WhatsNewSum = "22464f11"

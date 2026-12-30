@@ -14,6 +14,10 @@
 - **Light.** Bags are read only when the flyout opens. Made as a slim replacement for ItemRack's trinket menu.
 - **Your layout.** Side by side or stacked, flyout up or down with 1 to 4 columns, any scale, lock. Frame and background in colours of your choice, opacity from 0 to 100 %; the button under the mouse is always fully visible.
 
+## Game versions
+
+WoW Forever, Retail (Midnight), Mists of Pandaria Classic, Burning Crusade Classic Anniversary and Classic Era.
+
 ## How to use
 
 - `/tdock` or the minimap button opens the settings.

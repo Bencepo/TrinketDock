@@ -136,6 +136,11 @@ local function SetQueueDeferEvents(on)
 	end
 end
 
+local issecret = issecretvalue or function() return false end
+
+-- The unit's cast or channel name; one the game hides (secret, Retail) is a cast too.
+local function Busy(name) return issecret(name) or name ~= nil end
+
 -- Why a swap has to wait, or nil: in combat equipping is not allowed, while dead it fails, and
 -- during a cast it would cancel the cast (a mount, for example).
 local WAIT_TEXT = {
@@ -146,7 +151,7 @@ local WAIT_TEXT = {
 local function QueueReason()
 	if InCombatLockdown() then return "combat" end
 	if UnitIsDeadOrGhost("player") then return "dead" end
-	if UnitCastingInfo("player") or UnitChannelInfo("player") then return "cast" end
+	if Busy((UnitCastingInfo("player"))) or Busy((UnitChannelInfo("player"))) then return "cast" end
 end
 
 -- In combat, while dead or while casting, the swap is queued and done as soon as that ends;
@@ -264,8 +269,6 @@ local function RegisterRuleEvents()
 		if cfg and cfg.on then events:RegisterEvent(r.event) else events:UnregisterEvent(r.event) end
 	end
 end
-
-local issecret = issecretvalue or function() return false end
 
 -- Values the game hides (secret) cannot be compared: they go to the cooldown frame unchecked,
 -- which takes them as they are. Otherwise a swipe under 1.5 s (the global cooldown) is left out.

@@ -13,6 +13,10 @@ TrinketDock: lightweight trinket menu for WoW Forever (Lua 5.1, modern C_Contain
 
 Ben used ItemRack only for its trinket menu. SpikeSpotter showed ItemRack costing ~27 ms on every combat start/end and after item data loads (it rebuilds its quick-access snapshots), even with its events and queues off. TrinketDock must stay cheap: no work on combat events, no bag scans outside the flyout.
 
+## Game versions (#9)
+
+One code base, one `.toc` with several `## Interface:` numbers (Forever 16001, Retail 120107, Mists 50504, TBC Anniversary 20506, Classic Era 11509); the packager sends them to CurseForge and Wago. Checked Dec 30 against the API lists of Ketho/BlizzardInterfaceResources (one branch per version): every function, event and template TrinketDock and its libs use exists in all five, Edit Mode too, so there are no version checks. Forever stays the reference. When a game version's number changes, update the line. Not tested in game yet outside Forever. Titan Reforged (38002, China) is left out: no API list to check against.
+
 ## Rules
 
 - Empty slots are hidden (`Layout`, `SlotEquipped`); with none equipped the dock hides, Edit Mode shows both. Tooltips use an own `TrinketDockTooltip` without item comparison (1.3.0).

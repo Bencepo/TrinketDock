@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 16001, 120107, 50504, 20506, 11509
 ## Title: TrinketDock
 ## Notes: Lightweight trinket menu: two use buttons for your trinkets, hover for a flyout to swap. No scanning in the background.
 ## Notes-deDE: Schlankes Schmuckstück-Menü: zwei Buttons zum Benutzen deiner Schmuckstücke, Maus darüber öffnet die Auswahl zum Wechseln. Kein Durchsuchen im Hintergrund.
