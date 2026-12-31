@@ -4,6 +4,7 @@
 
 - German translation: on a German client the addon speaks German.
 - New: TrinketDock also runs on Retail (Midnight), Mists of Pandaria Classic, Burning Crusade Classic Anniversary and Classic Era. Nothing changes on Forever.
+- Settings: the small page switch is easier to read, with larger and brighter text.
 
 ## 2.0.1
 
