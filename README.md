@@ -25,6 +25,7 @@ WoW Forever, Retail (Midnight), Mists of Pandaria Classic, Burning Crusade Class
 
 ## Good to know
 
+- English and German (Deutsch), following your game client's language.
 - No work when you loot, none when combat starts or ends.
 
 ## Feedback and bug reports
