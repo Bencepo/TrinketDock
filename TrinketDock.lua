@@ -10,6 +10,7 @@ local ADDON, ns = ...
 local pairs, ipairs, next, type, tonumber, pcall, wipe = pairs, ipairs, next, type, tonumber, pcall, wipe
 local ceil, min = math.ceil, math.min
 local format = format
+local L = ns.L
 
 local VERSION = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version") or ""
 if VERSION:find("@") then VERSION = "dev" end
@@ -60,8 +61,8 @@ local queueDeferred = false
 local rulesPending = false      -- a swap rule waits for the end of combat, a cast or death
 
 BINDING_HEADER_TRINKETDOCK = "TrinketDock"
-_G["BINDING_NAME_CLICK TrinketDockButton1:LeftButton"] = "Use top trinket"
-_G["BINDING_NAME_CLICK TrinketDockButton2:LeftButton"] = "Use bottom trinket"
+_G["BINDING_NAME_CLICK TrinketDockButton1:LeftButton"] = L["Use top trinket"]
+_G["BINDING_NAME_CLICK TrinketDockButton2:LeftButton"] = L["Use bottom trinket"]
 
 ---------------------------------------------------------------------------
 -- Bags and equipping
@@ -135,17 +136,22 @@ local function SetQueueDeferEvents(on)
 	end
 end
 
+local issecret = issecretvalue or function() return false end
+
+-- The unit's cast or channel name; one the game hides (secret, Retail) is a cast too.
+local function Busy(name) return issecret(name) or name ~= nil end
+
 -- Why a swap has to wait, or nil: in combat equipping is not allowed, while dead it fails, and
 -- during a cast it would cancel the cast (a mount, for example).
 local WAIT_TEXT = {
-	combat = "In combat: queued, swapped when combat ends",
-	dead = "Dead: queued, swapped when you are alive again",
-	cast = "Casting: queued, swapped when the cast ends",
+	combat = L["In combat: queued, swapped when combat ends"],
+	dead = L["Dead: queued, swapped when you are alive again"],
+	cast = L["Casting: queued, swapped when the cast ends"],
 }
 local function QueueReason()
 	if InCombatLockdown() then return "combat" end
 	if UnitIsDeadOrGhost("player") then return "dead" end
-	if UnitCastingInfo("player") or UnitChannelInfo("player") then return "cast" end
+	if Busy((UnitCastingInfo("player"))) or Busy((UnitChannelInfo("player"))) then return "cast" end
 end
 
 -- In combat, while dead or while casting, the swap is queued and done as soon as that ends;
@@ -263,8 +269,6 @@ local function RegisterRuleEvents()
 		if cfg and cfg.on then events:RegisterEvent(r.event) else events:UnregisterEvent(r.event) end
 	end
 end
-
-local issecret = issecretvalue or function() return false end
 
 -- Values the game hides (secret) cannot be compared: they go to the cooldown frame unchecked,
 -- which takes them as they are. Otherwise a swipe under 1.5 s (the global cooldown) is left out.
@@ -643,7 +647,7 @@ local function FlyButton(i)
 		if not (db.tooltips and self.entry) then return end
 		local t = OpenTip(self)
 		t:SetBagItem(self.entry.bag, self.entry.slot)
-		t:AddLine("Left-click: top slot   Right-click: bottom slot", BLUE[1], BLUE[2], BLUE[3])
+		t:AddLine(L["Left-click: top slot   Right-click: bottom slot"], BLUE[1], BLUE[2], BLUE[3])
 		local why = QueueReason()
 		if why then t:AddLine(WAIT_TEXT[why], 1, 0.82, 0) end
 		t:Show()
@@ -718,7 +722,7 @@ local function HookEditMode()
 		end,
 		onDragStart = HideFlyout,
 		onMoved = SavePosition,
-		sliders = { { "Scale", 0.5, 2, 0.05, GetScale, SetScale, ScaleText, "Size of the buttons and the flyout." } },
+		sliders = { { L["Scale"], 0.5, 2, 0.05, GetScale, SetScale, ScaleText, L["Size of the buttons and the flyout."] } },
 	})
 end
 
@@ -813,11 +817,11 @@ local function Create()
 				if GetInventoryItemTexture("player", self.slot) then
 					t:SetInventoryItem("player", self.slot)
 				else
-					t:SetText(self.slot == 13 and "Top trinket slot" or "Bottom trinket slot")
+					t:SetText(self.slot == 13 and L["Top trinket slot"] or L["Bottom trinket slot"])
 				end
 				local q = queue[self.slot]
-				if q then t:AddLine("Queued: " .. q.link, 1, 0.82, 0) end
-				if not db.locked then t:AddLine("Shift-drag to move", BLUE[1], BLUE[2], BLUE[3]) end
+				if q then t:AddLine(format(L["Queued: %s"], q.link), 1, 0.82, 0) end
+				if not db.locked then t:AddLine(L["Shift-drag to move"], BLUE[1], BLUE[2], BLUE[3]) end
 				t:Show()
 			end
 			if not editMode then ShowFlyout(self) end
@@ -845,18 +849,18 @@ end
 ---------------------------------------------------------------------------
 
 local BUTTON_LOOK = { "btnShape", "btnEdge", "btnWell", "btnHover", "cdNumbers", "gap" } -- Reset button look
-local FLYOUT_DIRS = { { "UP", "Upwards" }, { "DOWN", "Downwards" } }
-local FLYOUT_COLS = { { 1, "1 (over the button)" }, { 2, "2" }, { 3, "3" }, { 4, "4" } }
+local FLYOUT_DIRS = { { "UP", L["Upwards"] }, { "DOWN", L["Downwards"] } }
+local FLYOUT_COLS = { { 1, L["1 (over the button)"] }, { 2, "2" }, { 3, "3" }, { 4, "4" } }
 local CARROT = 11122 -- Carrot on a Stick: preselected for the mount rule when it is in the bags
 
 -- Choices for a swap rule's trinket: None, the chosen one (even in the bank), the trinkets on
 -- you and in your bags. Read only while the settings window refreshes or a list opens.
 local function RuleChoices(chosen)
-	local list, seen = { { 0, "None" } }, {}
+	local list, seen = { { 0, L["None"] } }, {}
 	local function add(id)
 		if not id or seen[id] then return end
 		seen[id] = true
-		list[#list + 1] = { id, C_Item.GetItemNameByID(id) or ("Item " .. id) }
+		list[#list + 1] = { id, C_Item.GetItemNameByID(id) or format(L["Item %d"], id) }
 	end
 	add(chosen)
 	for _, slot in ipairs(SLOTS) do add(GetInventoryItemID("player", slot)) end
@@ -892,69 +896,69 @@ local function BuildSettings()
 		tabs = true, site = "https://bencepo.github.io/trinketdock/",
 	})
 	local w = settingsWin
-	local L, R = 16, 210
+	local X1, X2 = 16, 210
 	-- tabs instead of eight closed sections (menu audit, Dec 25): Dock, Swap rules, Look (pages
 	-- Buttons, Dock frame, Window)
-	for _, t in ipairs({ { "dock", "Dock", "layers" }, { "rules", "Swap rules", "refresh" }, { "look", "Look", "palette" } }) do
+	for _, t in ipairs({ { "dock", L["Dock"], "layers" }, { "rules", L["Swap rules"], "refresh" }, { "look", L["Look"], "palette" } }) do
 		w:Tab(t[1], t[2], t[3])
 	end
-	local lookPages = w:Tab("look"):SubTabs({ { "buttons", "Buttons", "target" }, { "frame", "Dock frame", "droplet" },
-		{ "window", "Window", "palette" } })
+	local lookPages = w:Tab("look"):SubTabs({ { "buttons", L["Buttons"], "target" }, { "frame", L["Dock frame"], "droplet" },
+		{ "window", L["Window"], "palette" } })
 	w:Tab("dock")
 
 	-- always visible: how it works
 	local top = w:Banner(112)
 	top:Tiles(0, 0, 376, 2, {
-		{ "target", "Reset position", function()
+		{ "target", L["Reset position"], function()
 			db.point = nil
 			Layout()
-		end, "Moves the dock back to the middle of the screen. The game's Edit Mode moves it too, with snapping." },
+		end, L["Moves the dock back to the middle of the screen. The game's Edit Mode moves it too, with snapping."] },
 		-- only tells where: opening the game's options from addon code taints them (#27)
-		{ "key", "Key bindings", function()
-			print(PREFIX .. "Key bindings: Esc > Options > Keybindings, section AddOns > TrinketDock (\"Use top trinket\", \"Use bottom trinket\").")
-		end, "Shows where to set them in the game's options: Keybindings, section AddOns > TrinketDock." },
+		{ "key", L["Key bindings"], function()
+			print(PREFIX .. L["Key bindings: Esc > Options > Keybindings, section AddOns > TrinketDock (\"Use top trinket\", \"Use bottom trinket\")."])
+		end, L["Shows where to set them in the game's options: Keybindings, section AddOns > TrinketDock."] },
 	}, 50)
-	top:Text(2, -60, "Click a button to use the trinket. Hover it for the flyout: left-click equips to the top slot, right-click to the bottom slot. In combat or while casting, the swap is queued and done right after.", 372)
+	top:Text(2, -60, L["Click a button to use the trinket. Hover it for the flyout: left-click equips to the top slot, right-click to the bottom slot. In combat or while casting, the swap is queued and done right after."], 372)
 
-	local sec = w:Section("buttons", "Buttons", 56, "layers")
-	sec:Check(L, -8, "Show the buttons", "Hides or shows both trinket buttons.",
+	local sec = w:Section("buttons", L["Buttons"], 56, "layers")
+	sec:Check(X1, -8, L["Show the buttons"], L["Hides or shows both trinket buttons."],
 		function() return not db.hidden end, function(v) db.hidden = not v Layout() end)
-	sec:Check(L, -32, "Lock position", "When unlocked, Shift-drag a button to move the dock. The game's Edit Mode always moves it.",
+	sec:Check(X1, -32, L["Lock position"], L["When unlocked, Shift-drag a button to move the dock. The game's Edit Mode always moves it."],
 		Bool("locked"))
-	sec:Check(R, -8, "Vertical", "Stacks the two buttons instead of placing them side by side.",
+	sec:Check(X2, -8, L["Vertical"], L["Stacks the two buttons instead of placing them side by side."],
 		Bool("vertical", Layout))
-	sec:Check(R, -32, "Tooltips", "Item tooltips on the buttons and in the flyout.",
+	sec:Check(X2, -32, L["Tooltips"], L["Item tooltips on the buttons and in the flyout."],
 		Bool("tooltips"))
 
-	sec = w:Section("flyout", "Flyout", 56, "list")
-	sec:Dropdown(L, -6, "Opens", 170, FLYOUT_DIRS,
+	sec = w:Section("flyout", L["Flyout"], 56, "list")
+	sec:Dropdown(X1, -6, L["Opens"], 170, FLYOUT_DIRS,
 		function() return db.direction end, function(v) db.direction = v end,
-		"Direction of the list of trinkets in your bags.")
-	sec:Dropdown(R, -6, "Columns", 170, FLYOUT_COLS,
+		L["Direction of the list of trinkets in your bags."])
+	sec:Dropdown(X2, -6, L["Columns"], 170, FLYOUT_COLS,
 		function() return db.columns end, function(v) db.columns = v HideFlyout() end,
-		"Trinkets per row in the flyout. With 2 or more, the flyout opens centred over both buttons, so it stays low.")
+		L["Trinkets per row in the flyout. With 2 or more, the flyout opens centred over both buttons, so it stays low."])
 
 	-- Swap rules: per rule a switch and a trinket per slot; a change applies at once
 	w:Tab("rules")
-	sec = w:Section("rules", "Swap rules", 200, "refresh")
+	sec = w:Section("rules", L["Swap rules"], 200, "refresh")
 	local function RuleRow(key, y, label, tip)
 		local cfg = db.rules[key]
 		local function apply() RegisterRuleEvents() ApplyRules() end
-		sec:Check(L, y, label, tip, function() return cfg.on end, function(v)
+		sec:Check(X1, y, label, tip, function() return cfg.on end, function(v)
 			cfg.on = v and true or false
 			if cfg.on and key == "mount" and not (cfg[13] or cfg[14]) and FindInBags(nil, CARROT) then cfg[13] = CARROT end
 			apply()
 		end)
 		for i, slot in ipairs(SLOTS) do
-			sec:Dropdown(i == 1 and L or R, y - 26, i == 1 and "Top slot" or "Bottom slot", 170,
+			sec:Dropdown(i == 1 and X1 or X2, y - 26, i == 1 and L["Top slot"] or L["Bottom slot"], 170,
 				function() return RuleChoices(cfg[slot]) end, function() return cfg[slot] or 0 end,
 				function(v) cfg[slot] = v ~= 0 and v or nil apply() end,
-				"The trinket for this slot while the rule holds. None leaves the slot alone.", "None")
+				L["The trinket for this slot while the rule holds. None leaves the slot alone."], L["None"])
 		end
 	end
-	RuleRow("mount", -8, "While mounted", "Puts the chosen trinkets on when you mount and the ones worn before back when you dismount. Comes first when you are mounted and rested.")
-	RuleRow("rest", -84, "While rested", "Puts the chosen trinkets on in a city or an inn and the ones worn before back when you leave.")
-	sec:Text(L, -160, "Swaps happen out of combat only; in combat, while casting or dead they wait. A trinket you put on yourself meanwhile stays on.", 360)
+	RuleRow("mount", -8, L["While mounted"], L["Puts the chosen trinkets on when you mount and the ones worn before back when you dismount. Comes first when you are mounted and rested."])
+	RuleRow("rest", -84, L["While rested"], L["Puts the chosen trinkets on in a city or an inn and the ones worn before back when you leave."])
+	sec:Text(X1, -160, L["Swaps happen out of combat only; in combat, while casting or dead they wait. A trinket you put on yourself meanwhile stays on."], 360)
 
 	-- A colour swatch: a small square of its own (a BencepoUI button grows to its label).
 	local function Swatch(parent, x, y, get, pick, tip)
@@ -984,79 +988,79 @@ local function BuildSettings()
 	end
 
 	-- Look > Buttons: every size and distance together (menu audit), then the buttons' look
-	sec = lookPages.buttons:Section("size", "Size and spacing", 88, "sliders")
-	sec:Slider(L, -8, "Scale", 0.5, 2, 0.05, GetScale, SetScale, "Size of the buttons and the flyout.", 160, ScaleText)
-	sec:Slider(R, -8, "Spacing", 0, 16, 1, function() return db.gap end,
-		function(v) db.gap = v Layout() HideFlyout() end, "Space between the buttons and in the flyout.", 110,
+	sec = lookPages.buttons:Section("size", L["Size and spacing"], 88, "sliders")
+	sec:Slider(X1, -8, L["Scale"], 0.5, 2, 0.05, GetScale, SetScale, L["Size of the buttons and the flyout."], 160, ScaleText)
+	sec:Slider(X2, -8, L["Spacing"], 0, 16, 1, function() return db.gap end,
+		function(v) db.gap = v Layout() HideFlyout() end, L["Space between the buttons and in the flyout."], 110,
 		function(v) return v .. " px" end)
-	sec:Slider(L, -48, "Padding", 0, 16, 1, function() return db.pad end,
-		function(v) db.pad = v ApplyLook() end, "How far frame and background reach around the buttons.", 110,
+	sec:Slider(X1, -48, L["Padding"], 0, 16, 1, function() return db.pad end,
+		function(v) db.pad = v ApplyLook() end, L["How far frame and background reach around the buttons."], 110,
 		function(v) return v .. " px" end)
 
 	-- the trinket buttons themselves (logo style; Blizzard keeps the game's buttons)
 	local skinned = Skin.T ~= nil
-	sec = lookPages.buttons:Section("buttonlook", "Button look", skinned and 164 or 34, "target")
+	sec = lookPages.buttons:Section("buttonlook", L["Button look"], skinned and 164 or 34, "target")
 	if skinned then
 		local function restyle() Skin.restyle() ApplyLook() HideFlyout() end
-		sec:Dropdown(L, -6, "Shape", 170, { { "square", "Square" }, { "rounded", "Rounded" }, { "round", "Round" } },
+		sec:Dropdown(X1, -6, L["Shape"], 170, { { "square", L["Square"] }, { "rounded", L["Rounded"] }, { "round", L["Round"] } },
 			function() return db.btnShape end, function(v) db.btnShape = v restyle() end,
-			"Shape of the trinket buttons and the flyout buttons.")
-		sec:Check(L, -60, "Frame line", "A thin line around each button.",
+			L["Shape of the trinket buttons and the flyout buttons."])
+		sec:Check(X1, -60, L["Frame line"], L["A thin line around each button."],
 			Bool("btnEdge", restyle))
 		Swatch(sec, 140, -58, function() return db.btnEdgeColor or Skin.T.line end,
-			function(sw) PickColor("btnEdgeColor", "Frame line colour", false, Skin.T.line, sw) end, "Colour of the frame line. Click to pick.")
-		sec:Check(L, -84, "Hover colour", "The line and a soft tint in this colour while the mouse is over a button.",
+			function(sw) PickColor("btnEdgeColor", L["Frame line colour"], false, Skin.T.line, sw) end, L["Colour of the frame line. Click to pick."])
+		sec:Check(X1, -84, L["Hover colour"], L["The line and a soft tint in this colour while the mouse is over a button."],
 			Bool("btnHover", restyle))
 		Swatch(sec, 140, -82, function() return db.btnHoverColor or Skin.T.accent end,
-			function(sw) PickColor("btnHoverColor", "Hover colour", false, Skin.T.accent, sw) end, "Colour on hover. Click to pick.")
-		sec:Check(R, -14, "Dark well", "A dark square behind each icon.",
+			function(sw) PickColor("btnHoverColor", L["Hover colour"], false, Skin.T.accent, sw) end, L["Colour on hover. Click to pick."])
+		sec:Check(X2, -14, L["Dark well"], L["A dark square behind each icon."],
 			Bool("btnWell", restyle))
-		sec:Check(R, -38, "Cooldown numbers", "The seconds left on the cooldown swipe.",
+		sec:Check(X2, -38, L["Cooldown numbers"], L["The seconds left on the cooldown swipe."],
 			Bool("cdNumbers", restyle))
-		local resetBtn = sec:Button("Reset button look", 160, function()
+		local resetBtn = sec:Button(L["Reset button look"], 160, function()
 			for _, k in ipairs(BUTTON_LOOK) do db[k] = DEFAULTS[k] end
 			db.btnEdgeColor, db.btnHoverColor = nil, nil
 			restyle() Layout()
 			w:Refresh()
-		end, "Back to the default button look.")
-		resetBtn:SetPoint("TOPLEFT", L, -116)
+		end, L["Back to the default button look."])
+		resetBtn:SetPoint("TOPLEFT", X1, -116)
 	else
-		sec:Text(L, -10, "The style Blizzard (game look) keeps the game's buttons. Pick another style under Look > Window.", 360)
+		sec:Text(X1, -10, L["The style Blizzard (game look) keeps the game's buttons. Pick another style under Look > Window."], 360)
 	end
 
 	-- the dock behind the buttons
-	sec = lookPages.frame:Section("look", "Dock", 98, "droplet")
-	sec:Check(L, -8, "Frame", "A thin frame around the dock.",
+	sec = lookPages.frame:Section("look", L["Dock"], 98, "droplet")
+	sec:Check(X1, -8, L["Frame"], L["A thin frame around the dock."],
 		Bool("border", ApplyLook))
 	Swatch(sec, 140, -6, function() return db.borderColor end,
-		function(sw) PickColor("borderColor", "Frame colour", false, nil, sw) end, "Colour of the frame. Click to pick.")
-	sec:Check(L, -32, "Background", "A dark background behind the dock.",
+		function(sw) PickColor("borderColor", L["Frame colour"], false, nil, sw) end, L["Colour of the frame. Click to pick."])
+	sec:Check(X1, -32, L["Background"], L["A dark background behind the dock."],
 		Bool("background", ApplyLook))
 	Swatch(sec, 140, -30, function() return db.bgColor end,
-		function(sw) PickColor("bgColor", "Background colour", true, nil, sw) end, "Colour and opacity of the background. Click to pick.")
-	sec:Slider(R, -8, "Opacity", 0, 100, 5, function() return db.alpha end,
-		function(v) db.alpha = v ApplyLook() end, "Opacity of the whole dock. Hovering a button shows it at full opacity. At 0% it is invisible but still clickable, and keybindings keep working.", 110,
+		function(sw) PickColor("bgColor", L["Background colour"], true, nil, sw) end, L["Colour and opacity of the background. Click to pick."])
+	sec:Slider(X2, -8, L["Opacity"], 0, 100, 5, function() return db.alpha end,
+		function(v) db.alpha = v ApplyLook() end, L["Opacity of the whole dock. Hovering a button shows it at full opacity. At 0% it is invisible but still clickable, and keybindings keep working."], 110,
 		function(v) return format("%d%%", v) end)
-	local resetLook = sec:Button("Reset colours", 160, function()
+	local resetLook = sec:Button(L["Reset colours"], 160, function()
 		db.borderColor = CopyTable(DEFAULTS.borderColor)
 		db.bgColor = CopyTable(DEFAULTS.bgColor)
 		ApplyLook()
 		w:Refresh()
-	end, "Back to the default frame and background colours.")
-	resetLook:SetPoint("TOPLEFT", L, -70)
+	end, L["Back to the default frame and background colours."])
+	resetLook:SetPoint("TOPLEFT", X1, -70)
 
-	sec = lookPages.window:Section("style", "Window", 70, "palette")
+	sec = lookPages.window:Section("style", L["Window"], 70, "palette")
 	local function CurrentStyle() return db.style or "logo" end
-	sec:Dropdown(L, -6, "Style", 170, UI:StyleChoices(true), CurrentStyle, function(v)
+	sec:Dropdown(X1, -6, L["Style"], 170, UI:StyleChoices(true), CurrentStyle, function(v)
 		if v == CurrentStyle() then return end
 		db.style = v
 		UI:AskReload()
-	end, "Colours of TrinketDock's window, buttons and flyout. Blizzard keeps the game's look for the buttons. Applies after reloading the interface.")
-	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 170)
+	end, L["Colours of TrinketDock's window, buttons and flyout. Blizzard keeps the game's look for the buttons. Applies after reloading the interface."])
+	sec:Text(X2, -10, L["A new style applies after reloading the interface (/reload)."], 170)
 	sec:WindowLook(UI:Look(db), nil, true)
 	-- the minimap switch sits here in every Bencepo addon (menu audit, Dec 25)
-	sec = lookPages.window:Section("general", "General", 32, "gear")
-	sec:Check(L, -8, "Minimap button", "Show the TrinketDock button at the minimap.",
+	sec = lookPages.window:Section("general", L["General"], 32, "gear")
+	sec:Check(X1, -8, L["Minimap button"], L["Show the TrinketDock button at the minimap."],
 		function() return not db.minimap.hide end, SetMinimapShown)
 	-- settings strings (BencepoUI 33): Export and Import in the footer
 	w:Footer()
@@ -1089,7 +1093,7 @@ local function RegisterMinimap()
 		end,
 		OnTooltipShow = function(tt)
 			tt:AddLine(ADDON)
-			tt:AddLine("|cffffffffLeft-click:|r settings", 0.8, 0.8, 0.8)
+			tt:AddLine(L["|cffffffffLeft-click:|r settings"], 0.8, 0.8, 0.8)
 		end,
 	})
 	LDBIcon:Register(ADDON, obj, db.minimap)
@@ -1099,12 +1103,12 @@ local function RegisterSettings()
 	if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnCategory) then return end
 	local category, layout = Settings.RegisterVerticalLayoutCategory("TrinketDock")
 	if layout and CreateSettingsButtonInitializer then
-		layout:AddInitializer(CreateSettingsButtonInitializer("TrinketDock has its own settings window", "Open", function()
+		layout:AddInitializer(CreateSettingsButtonInitializer(L["TrinketDock has its own settings window"], L["Open"], function()
 			-- the game's options stay open under it: HideUIPanel from addon code taints the game's
 			-- panels (as closing the auction house did, BencepoUI minor 14)
 			if not db then return end
 			EnsureSettings():Show()
-		end, "Opens the TrinketDock settings. The window can be dragged anywhere and stays open while you play.", true))
+		end, L["Opens the TrinketDock settings. The window can be dragged anywhere and stays open while you play."], true))
 	end
 	Settings.RegisterAddOnCategory(category)
 end
